@@ -1,0 +1,1 @@
+"""UI - Componentes visuales de PowerGrid."""

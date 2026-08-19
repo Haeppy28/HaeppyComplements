@@ -1,0 +1,434 @@
+/* ============================================================================
+   ARCHIVO DE ESTILO PERSONALIZADO - PowerGrid / PowerTableView
+   ============================================================================
+   Este archivo .qss (Qt Style Sheet) personaliza COMPLETAMENTE todos los
+   componentes visuales de PowerGrid.
+
+   REGLA IMPORTANTE:
+   Todos los selectores DEBEN comenzar con "PowerTableView" para que el estilo
+   quede encapsulado DENTRO del widget PowerTableView y NO afecte a otros
+   componentes de la aplicación.
+
+   Para usar este archivo:
+       grid = setup_table(...)
+       grid.load_style_from_file("ruta/style_contable.qss")
+
+   O directamente:
+       grid.set_style(""" ... CSS aquí ... """)
+   ============================================================================ */
+
+
+/* ============================================================================
+   1. CONTENEDOR PRINCIPAL - PowerTableView (QWidget raíz)
+   ============================================================================
+   Este es el widget contenedor de TODA la tabla. Todo lo que esté dentro
+   heredará de este fondo a menos que se sobrescriba específicamente.
+   ============================================================================ */
+PowerTableView {
+    background-color: #FAFAFA;
+    font-family: "Segoe UI", Arial, "Ubuntu", sans-serif;
+    font-size: 10pt;
+    color: #1F2937;
+}
+
+
+/* ============================================================================
+   2. TABLA DE DATOS Y TABLA DE FILTROS - QTableView
+   ============================================================================
+   Aplica TANTO a la tabla de datos (QTableView principal) como a la tabla
+   de filtros congelada (frozen filter row). Ambas son QTableView.
+   ============================================================================ */
+PowerTableView QTableView {
+    background-color: #FFFFFF;
+    border: 1px solid #D1D5DB;
+    border-radius: 4px;
+    gridline-color: #E5E7EB;        /* Color de las líneas de la cuadrícula */
+    font-family: "Segoe UI", Arial, "Ubuntu", sans-serif;
+    font-size: 10pt;
+    color: #1F2937;
+    outline: none;                  /* Sin borde de foco alrededor de la tabla */
+}
+
+
+/* ============================================================================
+   3. CELDAS DE LA TABLA - QTableView::item
+   ============================================================================
+   Personaliza el aspecto de cada celda individual en la tabla de datos.
+   ============================================================================ */
+
+/* --- 3a. Celda normal ------------------------------------------------ */
+PowerTableView QTableView::item {
+    padding: 4px 6px;               /* Espaciado interno de la celda */
+    border-bottom: 1px solid #F3F4F6; /* Línea sutil entre filas */
+    color: #1F2937;
+}
+
+/* --- 3b. Celda SELECCIONADA (clickeada o seleccionada) --------------- */
+PowerTableView QTableView::item:selected {
+    background-color: #E4E4FF;      /* Fondo lila suave al seleccionar */
+    color: #2A3988;                 /* Texto azul oscuro al seleccionar */
+}
+
+/* --- 3c. Celda con HOVER (mouse encima) ----------------------------- */
+PowerTableView QTableView::item:hover {
+    background-color: #F3F4F6;      /* Fondo gris muy claro al pasar mouse */
+}
+
+/* --- 3d. Celda en fila ALTERNADA (efecto zebra) --------------------- */
+PowerTableView QTableView::item:alternate {
+    background-color: #F9FAFB;      /* Fondo ligeramente distinto para filas pares */
+}
+
+
+/* ============================================================================
+   4. ENCABEZADOS DE COLUMNA - QHeaderView::section
+   ============================================================================
+   Estiliza las secciones del header (títulos de cada columna).
+   ============================================================================ */
+
+/* --- 4a. Header normal ---------------------------------------------- */
+PowerTableView QHeaderView::section {
+    background-color: #2A3988;      /* Fondo azul oscuro corporativo */
+    color: #FFFFFF;                 /* Texto blanco */
+    padding: 6px 8px;               /* Espaciado interno del header */
+    border: none;                   /* Sin borde */
+    border-right: 1px solid #3447AA; /* Línea separadora entre columnas */
+    font-weight: bold;              /* Texto en negrita */
+    font-family: "Segoe UI", Arial, "Ubuntu", sans-serif;
+    font-size: 10pt;
+    min-height: 32px;               /* Altura mínima del header */
+}
+
+/* --- 4b. Header con HOVER (mouse encima) ---------------------------- */
+PowerTableView QHeaderView::section:hover {
+    background-color: #1E3A8A;      /* Azul más oscuro al pasar mouse */
+}
+
+/* --- 4c. Header PRESIONADO (click sostenido) ------------------------ */
+PowerTableView QHeaderView::section:pressed {
+    background-color: #16204D;      /* Azul muy oscuro al presionar */
+}
+
+
+/* ============================================================================
+   5. QScrollArea - Área de scroll que contiene la tabla
+   ============================================================================
+   Personaliza el fondo del área de scroll donde se desplaza la tabla.
+   ============================================================================ */
+PowerTableView QScrollArea {
+    background-color: #FAFAFA;
+    border: 1px solid #D1D5DB;
+    border-radius: 6px;
+}
+
+/* Viewport interno del QScrollArea (el contenedor que se mueve) */
+PowerTableView QScrollArea > QWidget > QWidget {
+    background-color: #FAFAFA;
+}
+
+/* Barra de scroll VERTICAL */
+PowerTableView QScrollBar:vertical {
+    background-color: #F3F4F6;
+    width: 10px;
+    border: none;
+    border-radius: 5px;
+}
+
+/* Control deslizante de la barra vertical */
+PowerTableView QScrollBar::handle:vertical {
+    background-color: #D1D5DB;
+    border-radius: 5px;
+    min-height: 30px;
+}
+
+/* Hover en el control deslizante vertical */
+PowerTableView QScrollBar::handle:vertical:hover {
+    background-color: #9CA3AF;
+}
+
+/* Flechas arriba/abajo de la barra vertical */
+PowerTableView QScrollBar::up-arrow:vertical,
+PowerTableView QScrollBar::down-arrow:vertical {
+    width: 0px;
+    height: 0px;
+}
+
+/* Barra de scroll HORIZONTAL */
+PowerTableView QScrollBar:horizontal {
+    background-color: #F3F4F6;
+    height: 10px;
+    border: none;
+    border-radius: 5px;
+}
+
+/* Control deslizante de la barra horizontal */
+PowerTableView QScrollBar::handle:horizontal {
+    background-color: #D1D5DB;
+    border-radius: 5px;
+    min-width: 30px;
+}
+
+/* Hover en el control deslizante horizontal */
+PowerTableView QScrollBar::handle:horizontal:hover {
+    background-color: #9CA3AF;
+}
+
+
+/* ============================================================================
+   6. FILTROS - QLineEdit (cajas de texto de la fila de filtros)
+   ============================================================================
+   Personaliza las cajas de búsqueda/filtro en la fila congelada (frozen row).
+   ============================================================================ */
+
+/* --- 6a. Input de filtro normal ------------------------------------- */
+PowerTableView QLineEdit {
+    background-color: #FFFFFF;
+    border: 1px solid #D1D5DB;
+    border-radius: 4px;
+    padding: 2px 6px;
+    font-family: "Segoe UI", Arial, "Ubuntu", sans-serif;
+    font-size: 9pt;
+    color: #1F2937;
+    selection-background-color: #2A3988;  /* Color de fondo al seleccionar texto */
+    selection-color: #FFFFFF;             /* Color del texto seleccionado */
+}
+
+/* --- 6b. Input de filtro con FOCO (activo) ------------------------- */
+PowerTableView QLineEdit:focus {
+    border: 1px solid #2A3988;      /* Borde azul al enfocar */
+    background-color: #F9FAFB;
+}
+
+/* --- 6c. Placeholder (texto de ayuda) dentro del input -------------- */
+PowerTableView QLineEdit::placeholder {
+    color: #9CA3AF;                 /* Color gris para el placeholder */
+    font-style: italic;
+}
+
+
+/* ============================================================================
+   7. BOTONES DE OPERADOR DE FILTRO - QPushButton
+   ============================================================================
+   Personaliza los botones pequeños de operador (contains, =, >, <, etc.)
+   que están en la fila de filtros, al lado de cada QLineEdit.
+   ============================================================================ */
+
+/* --- 7a. Botón normal ----------------------------------------------- */
+PowerTableView QPushButton {
+    background-color: #2A3988;      /* Fondo azul oscuro */
+    color: #FFFFFF;                 /* Texto blanco */
+    border: none;
+    border-radius: 4px;
+    padding: 4px 10px;
+    font-family: "Segoe UI", Arial, "Ubuntu", sans-serif;
+    font-size: 9pt;
+    font-weight: bold;
+    min-height: 24px;
+}
+
+/* --- 7b. Botón con HOVER (mouse encima) ----------------------------- */
+PowerTableView QPushButton:hover {
+    background-color: #1E3A8A;      /* Azul más oscuro al hover */
+}
+
+/* --- 7c. Botón PRESIONADO (click sostenido) ------------------------- */
+PowerTableView QPushButton:pressed {
+    background-color: #16204D;      /* Azul muy oscuro al presionar */
+}
+
+/* --- 7d. Botón DESHABILITADO ---------------------------------------- */
+PowerTableView QPushButton:disabled {
+    background-color: #E5E7EB;
+    color: #9CA3AF;
+}
+
+
+/* ============================================================================
+   8. BARRA DE RESUMENES - SummaryBar (QFrame)
+   ============================================================================
+   Personaliza la barra inferior/superior que muestra sumas, conteos, etc.
+   ============================================================================ */
+
+/* --- 8a. Barra de resúmenes completa -------------------------------- */
+PowerTableView SummaryBar {
+    background-color: #E4E4FF;      /* Fondo lila muy claro */
+    border-top: 2px solid #2A3988; /* Línea azul superior */
+    border-bottom: none;
+    padding: 4px 8px;
+    min-height: 28px;
+}
+
+/* --- 8b. Etiquetas (QLabel) dentro de la barra de resúmenes --------- */
+PowerTableView SummaryBar QLabel {
+    font-weight: bold;
+    font-family: "Segoe UI", Arial, "Ubuntu", sans-serif;
+    font-size: 10pt;
+    color: #1F2937;
+    padding: 2px 6px;
+    background-color: transparent;
+    border: none;
+}
+
+
+/* ============================================================================
+   9. SUB-TABLA EXPANDIBLE - QTreeView
+   ============================================================================
+   Personaliza la tabla secundaria que se expande al hacer doble clic en
+   una fila (sub-tabla de detalle).
+   ============================================================================ */
+
+/* --- 9a. QTreeView completo ----------------------------------------- */
+PowerTableView QTreeView {
+    background-color: #FFFFFF;
+    border: 1px solid #D1D5DB;
+    border-top: none;               /* Se fusiona con la tabla principal */
+    font-family: "Segoe UI", Arial, "Ubuntu", sans-serif;
+    font-size: 9pt;
+    color: #1F2937;
+    alternate-background-color: #F9FAFB;
+}
+
+/* --- 9b. Items del QTreeView ---------------------------------------- */
+PowerTableView QTreeView::item {
+    padding: 4px 6px;
+    border-bottom: 1px solid #F3F4F6;
+}
+
+/* --- 9c. Item seleccionado en QTreeView ----------------------------- */
+PowerTableView QTreeView::item:selected {
+    background-color: #E4E4FF;
+    color: #2A3988;
+}
+
+/* --- 9d. Ramas del árbol (branch indicators) ------------------------ */
+PowerTableView QTreeView::branch {
+    background-color: #FFFFFF;
+}
+
+/* --- 9e. Header del QTreeView (si tiene) ---------------------------- */
+PowerTableView QTreeView::header {
+    background-color: #2A3988;
+    color: #FFFFFF;
+    font-weight: bold;
+}
+
+/* --- 9f. Section del header del QTreeView --------------------------- */
+PowerTableView QTreeView QHeaderView::section {
+    background-color: #2A3988;
+    color: #FFFFFF;
+    padding: 4px 8px;
+    border: none;
+    border-right: 1px solid #3447AA;
+    font-weight: bold;
+    font-family: "Segoe UI", Arial, "Ubuntu", sans-serif;
+    font-size: 9pt;
+}
+
+
+/* ============================================================================
+   10. MENÚ CONTEXTUAL DE FILTRO - QMenu
+   ============================================================================
+   Personaliza el menú que aparece al hacer clic derecho en el header
+   (filtro por valores exactos con checkboxes).
+   ============================================================================ */
+
+/* --- 10a. Menú completo ---------------------------------------------- */
+PowerTableView QMenu {
+    background-color: #FFFFFF;
+    border: 1px solid #D1D5DB;
+    border-radius: 6px;
+    padding: 4px 0px;
+}
+
+/* --- 10b. Items del menú --------------------------------------------- */
+PowerTableView QMenu::item {
+    padding: 6px 24px;
+    font-family: "Segoe UI", Arial, "Ubuntu", sans-serif;
+    font-size: 9pt;
+    color: #1F2937;
+}
+
+/* --- 10c. Item del menú con HOVER ------------------------------------ */
+PowerTableView QMenu::item:selected {
+    background-color: #E4E4FF;
+    color: #2A3988;
+}
+
+/* --- 10d. Checkbox de items seleccionados en el menú ----------------- */
+PowerTableView QMenu::indicator:checked {
+    background-color: #2A3988;
+    border: 1px solid #2A3988;
+    border-radius: 2px;
+}
+
+/* --- 10e. Checkbox de items NO seleccionados ------------------------- */
+PowerTableView QMenu::indicator:unchecked {
+    background-color: #FFFFFF;
+    border: 1px solid #D1D5DB;
+    border-radius: 2px;
+}
+
+
+/* ============================================================================
+   11. LISTA DEL MENÚ DE FILTRO - QListWidget
+   ============================================================================
+   Personaliza la lista con checkboxes dentro del menú contextual del header.
+   ============================================================================ */
+
+/* --- 11a. Lista completa --------------------------------------------- */
+PowerTableView QListWidget {
+    background-color: #FFFFFF;
+    border: 1px solid #E5E7EB;
+    border-radius: 4px;
+    font-family: "Segoe UI", Arial, "Ubuntu", sans-serif;
+    font-size: 9pt;
+    color: #1F2937;
+    outline: none;
+}
+
+/* --- 11b. Items de la lista ------------------------------------------ */
+PowerTableView QListWidget::item {
+    padding: 4px 8px;
+    border: none;
+}
+
+/* --- 11c. Item con HOVER --------------------------------------------- */
+PowerTableView QListWidget::item:hover {
+    background-color: #E4E4FF;
+}
+
+/* --- 11d. Item SELECCIONADO ------------------------------------------ */
+PowerTableView QListWidget::item:selected {
+    background-color: #E4E4FF;
+    color: #2A3988;
+}
+
+/* --- 11e. Barra de scroll dentro del QListWidget --------------------- */
+PowerTableView QListWidget QScrollBar:vertical {
+    background-color: #F3F4F6;
+    width: 8px;
+    border: none;
+    border-radius: 4px;
+}
+
+PowerTableView QListWidget QScrollBar::handle:vertical {
+    background-color: #D1D5DB;
+    border-radius: 4px;
+    min-height: 20px;
+}
+
+
+/* ============================================================================
+   12. TOOLTIP (etiqueta de ayuda emergente)
+   ============================================================================
+   Personaliza el tooltip que aparece al dejar el mouse sobre algunos elementos.
+   ============================================================================ */
+PowerTableView QToolTip {
+    background-color: #1F2937;
+    color: #FFFFFF;
+    border: 1px solid #374151;
+    border-radius: 4px;
+    padding: 4px 8px;
+    font-family: "Segoe UI", Arial, "Ubuntu", sans-serif;
+    font-size: 9pt;
+}

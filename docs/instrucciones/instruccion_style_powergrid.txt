@@ -1,0 +1,300 @@
+INSTRUCCIÓN PARA IMPLEMENTAR ESTILOS PERSONALIZABLES EN POWERGRID
+Objetivo
+Modificar el componente PowerGrid (clase PowerTableView y función setup_table) para que acepte una hoja de estilo CSS externa a través de un nuevo parámetro style. Este estilo debe aplicarse exclusivamente al widget PowerTableView y a todos sus subcomponentes (tabla, header, fila de filtros, barra de resúmenes, etc.), sin afectar al resto de la aplicación. Además, se debe permitir cambiar el estilo dinámicamente y ofrecer un estilo por defecto si no se proporciona uno.
+
+Archivos a modificar
+PowerGrid/table_view.py – Contiene la clase PowerTableView.
+
+PowerGrid/__init__.py o el archivo donde se defina setup_table (posiblemente en PowerGrid/__init__.py o en PowerGrid/api.py).
+
+Cambios detallados
+1. En setup_table
+Añadir un nuevo parámetro: style: str = None (puede ser un string con el CSS o None).
+
+Pasar este parámetro al constructor de PowerTableView.
+
+Si ya existen parámetros como colors, summary_style, etc., documentar que si se proporciona style, se ignorarán los parámetros de color individuales (o se combinaran, pero por simplicidad se recomienda que style tenga prioridad total).
+
+Ejemplo de firma actualizada:
+
+def setup_table(
+    columns=None,
+    headers=None,
+    data=None,
+    parent=None,
+    filters=True,
+    filters_position="top",
+    filter_type="both",
+    filter_visible=True,
+    filter_style=None,
+    multi_filter_separator=";",
+    summaries=None,
+    summaries_position="bottom",
+    summary_style=None,
+    colors=None,
+    font=None,
+    header_font=None,
+    row_height=28,
+    header_height=32,
+    zebra=True,
+    grid_lines=True,
+    editable=True,
+    sortable=True,
+    resizable=True,
+    grouping=False,
+    context_menu=True,
+    fixed_width=None,
+    fixed_height=None,
+    # NUEVO PARÁMETRO
+    style: str = None,
+):
+    # ...
+    table = PowerTableView(
+        columns=columns,
+        headers=headers,
+        data=data,
+        parent=parent,
+        filters=filters,
+        filters_position=filters_position,
+        filter_type=filter_type,
+        filter_visible=filter_visible,
+        filter_style=filter_style,
+        multi_filter_separator=multi_filter_separator,
+        summaries=summaries,
+        summaries_position=summaries_position,
+        summary_style=summary_style,
+        colors=colors,
+        font=font,
+        header_font=header_font,
+        row_height=row_height,
+        header_height=header_height,
+        zebra=zebra,
+        grid_lines=grid_lines,
+        editable=editable,
+        sortable=sortable,
+        resizable=resizable,
+        grouping=grouping,
+        context_menu=context_menu,
+        fixed_width=fixed_width,
+        fixed_height=fixed_height,
+        style=style,  # <-- Pasar el nuevo parámetro
+    )
+    return table
+
+2. En la clase PowerTableView (archivo table_view.py)
+a) Constructor (__init__)
+Añadir el parámetro style: str = None en la firma.
+
+Almacenarlo en self._style.
+
+Al final del método _build_ui(), aplicar el estilo si self._style no es None:
+if self._style:
+    self.setStyleSheet(self._style)
+
+Si no se proporciona style, se puede aplicar un estilo mínimo por defecto (por ejemplo, colores neutros y fuentes legibles). Este estilo por defecto debe estar definido como una constante en la clase.
+
+b) Método público set_style(self, style: str)
+Permitir cambiar el estilo en caliente.
+
+Asignar self._style = style y llamar a self.setStyleSheet(style).
+
+Si se pasa None o una cadena vacía, se puede restaurar el estilo por defecto (o eliminar el estilo).
+
+c) Método load_style_from_file(self, filepath: str)
+(Opcional, pero recomendado) Leer un archivo .qss y aplicar su contenido.
+
+Manejar excepciones (archivo no encontrado, error de lectura) y mostrar un mensaje o usar el estilo por defecto.
+
+d) Estilo por defecto
+Definir una constante DEFAULT_STYLE dentro de la clase, con un CSS básico que haga la tabla usable y bonita sin configuración extra.
+
+Ejemplo de estilo por defecto:
+DEFAULT_STYLE = """
+    PowerTableView QTableView {
+        background-color: white;
+        gridline-color: #d0d0d0;
+        font-family: "Segoe UI", Arial, sans-serif;
+        font-size: 10pt;
+    }
+    PowerTableView QHeaderView::section {
+        background-color: #e0e0e0;
+        color: #333;
+        padding: 4px;
+        border: 1px solid #c0c0c0;
+        font-weight: bold;
+    }
+    PowerTableView QTableView::item:selected {
+        background-color: #3399ff;
+        color: white;
+    }
+    PowerTableView QLineEdit {
+        border: 1px solid #ccc;
+        border-radius: 3px;
+        padding: 2px 4px;
+        background: white;
+    }
+    PowerTableView QPushButton {
+        background: #f0f0f0;
+        border: 1px solid #ccc;
+        border-radius: 3px;
+        padding: 2px 8px;
+    }
+    PowerTableView SummaryBar {
+        background-color: #f8f8f8;
+        border-top: 1px solid #ccc;
+        padding: 2px 0px;
+        font-weight: bold;
+    }
+"""
+
+Si no se pasa style, se asigna self.DEFAULT_STYLE en el constructor.
+
+Si se pasa style, se usa ese y se ignora el predeterminado.
+
+e) Compatibilidad con el parámetro colors
+Actualmente PowerTableView recibe un diccionario colors que puede contener header_bg, header_fg, selection_bg, selection_fg, grid_bg, etc.
+
+Decisión: Si se proporciona style, se ignora colors (y también summary_style y filter_style), porque el estilo CSS ya debería cubrir esos aspectos. De lo contrario, se aplica la lógica actual de colores (que genera CSS internamente).
+
+Documentar esta prioridad en la docstring de setup_table.
+
+f) Aplicación del estilo a todos los subcomponentes
+Como self.setStyleSheet(style) se aplica a todo el widget PowerTableView, todos los hijos (tabla, header, filtros, summary) reciben el estilo siempre que los selectores CSS comiencen con PowerTableView (o con el nombre de la clase, que es PowerTableView).
+
+Asegurarse de que ningún subcomponente tenga su propio estilo fijo que pueda sobrescribir el estilo proporcionado. Si hay estilos inline (ej: en _apply_colors), deben ser eliminados o condicionados a que no haya style.
+
+g) Actualizar _apply_colors
+Modificar _apply_colors para que no haga nada si self._style no es None. Esto evita conflictos.
+
+Si self._style es None, entonces se aplica la lógica de colores actual (generando CSS y aplicándolo a las tablas y al scroll area).
+
+Documentación y ejemplos
+Docstring de setup_table
+Añadir en la documentación:
+:param style: Hoja de estilo CSS personalizada para toda la tabla.
+               Si se proporciona, anula los parámetros colors, summary_style y filter_style.
+               El CSS debe usar selectores descendientes que comiencen con "PowerTableView"
+               para afectar solo a los subcomponentes de la tabla.
+               Ejemplo:
+                   PowerTableView QTableView { background: white; }
+                   PowerTableView QHeaderView::section { background: #2a3988; color: white; }
+:type style: str, optional
+
+Ejemplo de uso
+from PowerGrid import setup_table, ColumnDef
+
+MI_ESTILO = """
+    PowerTableView {
+        background-color: #f8f9fa;
+    }
+    PowerTableView QTableView {
+        background-color: white;
+        border: 1px solid #d1d5db;
+        gridline-color: #e5e7eb;
+        font-family: "Ubuntu", sans-serif;
+        font-size: 10pt;
+    }
+    PowerTableView QHeaderView::section {
+        background-color: #2a3988;
+        color: white;
+        padding: 6px;
+        border: none;
+        border-right: 1px solid #3447aa;
+        font-weight: bold;
+    }
+    PowerTableView QTableView::item:selected {
+        background-color: #e4e4ff;
+        color: #2a3988;
+    }
+    PowerTableView QLineEdit {
+        background-color: white;
+        border: 1px solid #d1d5db;
+        border-radius: 4px;
+        padding: 4px 6px;
+    }
+    PowerTableView QPushButton {
+        background-color: #2a3988;
+        color: white;
+        border: none;
+        border-radius: 4px;
+        padding: 6px 12px;
+        font-weight: bold;
+    }
+    PowerTableView QPushButton:hover {
+        background-color: #1e3a8a;
+    }
+    PowerTableView SummaryBar {
+        background-color: #e4e4ff;
+        border-top: 2px solid #2a3988;
+        padding: 3px 0px;
+        font-weight: bold;
+        color: #1f2937;
+    }
+"""
+
+grid = setup_table(
+    columns=...,
+    data=...,
+    parent=parent,
+    style=MI_ESTILO,   # <-- se aplica solo a esta tabla
+    # colors, summary_style, filter_style serán ignorados
+)
+
+Cambio dinámico de estilo
+# En algún evento
+grid.set_style("""
+    PowerTableView QHeaderView::section {
+        background-color: #28a745;
+    }
+""")
+
+Cargar desde archivo
+grid.load_style_from_file("estilos/contable.qss")
+
+Consideraciones sobre los selectores CSS
+El selector debe comenzar con PowerTableView para que el estilo quede encapsulado dentro del widget. Si se usa QTableView sin prefijo, afectará a todas las tablas de la aplicación, lo cual no es deseable.
+
+Para los elementos que tienen objectName (por ejemplo, si se asigna un nombre a la tabla de filtros), se puede usar PowerTableView #filterTable { ... } para mayor precisión, pero no es necesario.
+
+El estilo se aplica a todos los hijos, incluyendo los que están dentro del QScrollArea. Los selectores deben ser lo suficientemente específicos para no causar fugas.
+
+Verificación y pruebas
+Probar con y sin style para asegurar que el comportamiento por defecto no se rompe.
+
+Probar que colors funcione cuando no hay style.
+
+Probar que set_style actualice la apariencia en tiempo real.
+
+Probar que el estilo se aplique correctamente a la fila de filtros (QLineEdit, QPushButton) y a la barra de resúmenes (SummaryBar).
+
+Resumen de cambios en el código
+table_view.py:
+
+Añadir parámetro style en __init__.
+
+Guardar en self._style.
+
+Definir DEFAULT_STYLE.
+
+En _build_ui(), después de construir todo, aplicar self.setStyleSheet(self._style or self.DEFAULT_STYLE).
+
+Modificar _apply_colors para que no haga nada si self._style no es None.
+
+Añadir métodos set_style y load_style_from_file.
+
+Archivo de setup_table (ej. __init__.py):
+
+Añadir parámetro style y pasarlo a PowerTableView.
+
+Documentación:
+
+Actualizar docstrings y ejemplos.
+
+Entregables
+Archivos modificados con los cambios descritos.
+
+Un ejemplo de uso (puede ser el mismo demo_contable.py pero usando el nuevo parámetro style).
+
+Nota sobre la prioridad de style sobre colors, summary_style y filter_style.
+
+Fin de la instrucción.

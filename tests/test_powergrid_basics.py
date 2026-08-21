@@ -14,7 +14,15 @@ from haeppycomplements.powergrid.features.excel_export import (
 )
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-EXAMPLES = os.path.join(ROOT, "examples")
+# Los demos viven en examples/powergrid_examples (layout de este repo).
+# Se deja fallback al layout antiguo (examples directo) por compatibilidad.
+_EXAMPLES_CANDIDATES = [
+    os.path.join(ROOT, "examples", "powergrid_examples"),
+    os.path.join(ROOT, "examples"),
+]
+EXAMPLES = next((p for p in _EXAMPLES_CANDIDATES
+                 if os.path.exists(os.path.join(p, "demo_nomina_db.py"))),
+                _EXAMPLES_CANDIDATES[0])
 
 
 def _make_grid():

@@ -260,9 +260,11 @@ class MainFullDemoWindow(QMainWindow):
         grp_style = QActionGroup(self)
         grp_style.setExclusive(True)
 
-        for nombre, clave in (("default_style", "moderno"),
-                              ("classic_blue", "clasico"),
-                              ("dark", "oscuro")):
+        for nombre, clave in (("Gris moderno", "modern_gray"),
+                              ("Azul moderno", "modern_blue"),
+                              ("Teal moderno", "modern_teal"),
+                              ("Azul oscuro", "dark_blue"),
+                              ("Azul violaceo", "violaceo_blue")):
             act = QAction(f"&{nombre}", self)
             act.setCheckable(True)
             self._style_actions[clave] = act
@@ -270,7 +272,8 @@ class MainFullDemoWindow(QMainWindow):
                 lambda _checked=False, k=clave: self._apply_style(k))
             grp_style.addAction(act)
             m_style.addAction(act)
-
+   
+        """
         for nombre in ("teal_green_style", "violaceo_blue_style"):
             act = QAction(f"&{nombre}", self)
             act.setCheckable(True)
@@ -279,9 +282,10 @@ class MainFullDemoWindow(QMainWindow):
                 lambda _checked=False, n=nombre: self._apply_style_file(n))
             grp_style.addAction(act)
             m_style.addAction(act)
+        """
 
         # El preset "moderno" (default_style.qss) es el que se carga por defecto.
-        self._style_actions["moderno"].setChecked(True)
+        self._style_actions["modern_gray"].setChecked(True)
 
         # --------------------- Menú Ayuda ---------------------
         m_ayuda = QMenu("&Ayuda")

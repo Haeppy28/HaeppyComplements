@@ -77,11 +77,12 @@ _QSS_COLOR_TOKENS = {
 # Estilos default incluidos en PowerGrid (carpeta styles/).
 # setup_table(style_preset=...) o grid.set_style_preset(...) los seleccionan.
 _STYLE_PRESETS = {
-    "moderno": "default_style.qss",
-    "clasico": "classic_blue.qss",
-    "oscuro": "dark.qss",
+    "modern_gray": "default_style.qss",
+    "modern_blue": "modern_blue.qss",
+    "modern_teal": "modern_teal.qss",
+    "dark_blue": "dark_blue.qss",
+    "violaceo_blue" : "violaceo_blue.qss"
 }
-
 _STYLE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "styles")
 
 
@@ -1018,13 +1019,15 @@ class PowerTableView(QWidget):
         """Cambia en caliente a uno de los estilos default de PowerGrid.
 
         Args:
-            name: clave del preset ("moderno", "clasico", "oscuro") o ruta a
-                  un archivo .qss propio.
+            name: clave del preset ("modern_gray", "modern_blue",
+                  "modern_teal", "dark_blue", "violaceo_blue") o ruta a un
+                  archivo .qss propio.
 
         Returns:
             Ruta del archivo aplicado, o None si no se encontro.
         """
         path = self._resolve_preset(name)
+
         if not path:
             return None
         self._style_preset = name

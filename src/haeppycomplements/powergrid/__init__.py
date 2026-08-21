@@ -86,8 +86,9 @@ def setup_table(
         menu_icons: Dict {accion: {estado: icono}} para personalizar los iconos
                     del menu del encabezado. Ver PowerGrid.ui.filter_menu para
                     el formato (str | (str, color) | None).
-        style_preset: Clave del estilo default de PowerGrid: "moderno",
-                    "clasico" o "oscuro" (o ruta a un .qss propio). Se puede
+        style_preset: Clave del estilo default de PowerGrid: "modern_gray",
+                    "modern_blue", "modern_teal", "dark_blue" o
+                    "violaceo_blue" (o ruta a un .qss propio). Se puede
                     cambiar en caliente con grid.set_style_preset(...).
         row_height: Alto de fila en pixeles.
         header_height: Alto del header en pixeles.

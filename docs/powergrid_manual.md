@@ -347,20 +347,22 @@ También está disponible desde el **menú contextual del encabezado**
 
 ## Estilos default (presets)
 
-PowerGrid incluye 3 hojas de estilo default y permite cargar una propia:
+PowerGrid incluye 5 hojas de estilo default y permite cargar una propia:
 
 | Preset | Archivo | Identidad |
 |---|---|---|
-| `"moderno"` | `default_style.qss` | gris azulado medio (tokens) |
-| `"clasico"` | `classic_blue.qss` | azul corporativo |
-| `"oscuro"` | `dark.qss` | modo oscuro |
+| `"modern_gray"` | `default_style.qss` | gris azulado medio (tokens) |
+| `"modern_blue"` | `modern_blue.qss` | azul corporativo |
+| `"modern_teal"` | `modern_teal.qss` | teal oscuro |
+| `"dark_blue"` | `dark_blue.qss` | modo oscuro |
+| `"violaceo_blue"` | `violaceo_blue.qss` | azul violáceo |
 
 ```python
 # Seleccionar el preset al crear
-grid = setup_table(columns=..., data=..., style_preset="clasico")
+grid = setup_table(columns=..., data=..., style_preset="modern_blue")
 
 # Cambiar en caliente
-grid.set_style_preset("oscuro")
+grid.set_style_preset("dark_blue")
 
 # Restaurar el preset actual (o el default si no hay preset)
 grid.set_style(None)

@@ -1,5 +1,6 @@
 """Tests de la API de iconos parametrizables del menu del encabezado."""
 import os
+import tempfile
 
 from PySide6.QtCore import Qt, QPoint
 
@@ -10,7 +11,7 @@ from haeppycomplements.powergrid.ui.filter_menu import (
     MENU_ICON_DEFAULTS, _normalize_spec,
 )
 
-TMP = os.environ["TEMP"]
+TMP = tempfile.gettempdir()
 
 
 def _px(img, pred):

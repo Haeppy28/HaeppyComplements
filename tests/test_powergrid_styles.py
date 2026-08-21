@@ -1,6 +1,7 @@
 """Tests de estilos: sustitucion de tokens, presets, cambio en caliente y render."""
 import os
 import re
+import tempfile
 
 from haeppycomplements.powergrid import setup_table
 from haeppycomplements.powergrid.core.column_def import ColumnDef
@@ -55,7 +56,7 @@ def test_hot_style_switch(qapp):
 
 
 def test_custom_path_preset(qapp):
-    custom = os.path.join(os.environ["TEMP"], "custom_preset.qss")
+    custom = os.path.join(tempfile.gettempdir(), "custom_preset.qss")
     with open(custom, "w", encoding="utf-8") as f:
         f.write("/* __BRAND_DEEP__ = #00AA00 */\n"
                 "PowerTableView QHeaderView::section { background-color: __BRAND_DEEP__; color: __TEXT_ON_BRAND__; }")

@@ -262,7 +262,7 @@ class NominaDbWindow(QMainWindow):
         src = self._find_source_row(doc_key)
         if src is not None:
             self.grid._toggle_subtable(src)
-            self._update_status(f"{doc_key}: {row["n"]} empleados (consulta {self._queries})")
+            self._update_status(f"{doc_key}: {row['n']} empleados (consulta {self._queries})")
 
     def _find_source_row(self, doc_key):
         for r in range(self.grid._model.rowCount()):

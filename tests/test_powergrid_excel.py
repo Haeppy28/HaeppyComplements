@@ -1,5 +1,6 @@
 """Tests de exportacion a Excel: columnas ocultas, filas filtradas, formatos y estilo."""
 import os
+import tempfile
 from datetime import date, datetime
 
 from openpyxl import load_workbook
@@ -9,7 +10,7 @@ from haeppycomplements.powergrid import setup_table
 from haeppycomplements.powergrid.core.column_def import ColumnDef
 from haeppycomplements.powergrid.ui.filter_menu import HeaderContextMenu
 
-TMP = os.environ["TEMP"]
+TMP = tempfile.gettempdir()
 
 
 def _grid():

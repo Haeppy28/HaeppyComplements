@@ -193,6 +193,10 @@ PowerTableView QTableView::item:alternate {
 
 def test_demos_load(qapp):
     """Carga las demos del repo: construyen la ventana y abren el popup."""
+    # demo_nomina_db requiere la base SQLite local (nomina.db, NO versionada en
+    # git). Si no existe (p. ej. en CI) se omite esa demo y el resto se prueba.
+    db_path = os.path.join(EXAMPLES, "example_db_sql", "nomina.db")
+    nomina_ok = os.path.exists(db_path)
     captured = []
     orig = HeaderContextMenu.exec
     HeaderContextMenu.exec = lambda self, *a, **k: captured.append(self)
@@ -203,6 +207,8 @@ def test_demos_load(qapp):
             ("dsc3", "demo_style_contable.py", "DemoStyleWindow"),
             ("dlz3", "demo_lazy_subtables.py", "LazyDemoWindow"),
         ]:
+            if fname == "demo_nomina_db.py" and not nomina_ok:
+                continue  # base de datos ausente (CI): se omite esta demo
             path = os.path.join(EXAMPLES, fname)
             spec = importlib.util.spec_from_file_location(name, path)
             mm = importlib.util.module_from_spec(spec)

@@ -1,0 +1,359 @@
+/* PowerGrid 2.0 - light style.
+ *
+ * Token based: words starting with the at sign (like accent or surface) are
+ * placeholders replaced with the values defined below, or with the ones given
+ * to PowerGrid(tokens=...) / set_tokens().
+ * Another style file can reuse these rules by starting with an extends
+ * directive for "light" and redefining only the tokens (see dark.qss).
+ */
+
+@define surface #ffffff;
+@define text #1d2230;
+@define muted #677083;
+@define border #e2e7ee;
+@define header_bg #f1f5f9;
+@define header_text #0f172a;
+@define filter_bg #fafbfc;
+@define input_bg #ffffff;
+@define input_border #d5dbe4;
+@define op_bg #eef1f5;
+@define op_text #4b5563;
+@define accent #2563eb;
+@define accent_text #ffffff;
+@define accent_soft #e8efff;
+@define selection_bg #e8efff;
+@define selection_text #1d2230;
+@define hover #f1f5f9;
+@define zebra #fafbfc;
+@define summary_bg #f8fafc;
+@define danger #c62828;
+@define font_family "Segoe UI";
+@define font_size 9pt;
+@define radius 6px;
+@define radius_small 5px;
+@define badge_success_bg #e7f6ee;
+@define badge_success_text #1f7a46;
+@define badge_warning_bg #fdf1e1;
+@define badge_warning_text #b26a00;
+@define badge_danger_bg #fde8e8;
+@define badge_danger_text #c62828;
+@define badge_info_bg #e8efff;
+@define badge_info_text #2563eb;
+@define badge_muted_bg #eef1f5;
+@define badge_muted_text #677083;
+@define badge_accent_bg #e8efff;
+@define badge_accent_text #2563eb;
+
+/* ---- Table -------------------------------------------------------- */
+QTableView {
+    background-color: @surface;
+    alternate-background-color: @zebra;
+    color: @text;
+    border: none;
+    outline: 0;
+    gridline-color: transparent;
+    font-family: @font_family;
+    font-size: @font_size;
+    selection-background-color: @selection_bg;
+    selection-color: @selection_text;
+}
+QTableView::item {
+    padding: 0px 8px;
+    border: none;
+}
+QTableView::item:selected {
+    background-color: @selection_bg;
+    color: @selection_text;
+}
+QTableView QLineEdit, QTableView QComboBox, QTableView QDateEdit {
+    background-color: @input_bg;
+    color: @text;
+    border: 1px solid @accent;
+    border-radius: 3px;
+    padding: 0px 4px;
+}
+QHeaderView {
+    background-color: @header_bg;
+    border: none;
+    font-family: @font_family;
+    font-size: @font_size;
+}
+QAbstractScrollArea::corner {
+    background-color: @surface;
+}
+QScrollBar:vertical {
+    background: transparent;
+    width: 10px;
+    margin: 0px;
+}
+QScrollBar:horizontal {
+    background: transparent;
+    height: 10px;
+    margin: 0px;
+}
+QScrollBar::handle:vertical {
+    background: @input_border;
+    border-radius: 5px;
+    min-height: 24px;
+    margin: 1px;
+}
+QScrollBar::handle:horizontal {
+    background: @input_border;
+    border-radius: 5px;
+    min-width: 24px;
+    margin: 1px;
+}
+QScrollBar::handle:vertical:hover, QScrollBar::handle:horizontal:hover {
+    background: @muted;
+}
+QScrollBar::add-line, QScrollBar::sub-line {
+    width: 0px;
+    height: 0px;
+}
+QScrollBar::add-page, QScrollBar::sub-page {
+    background: transparent;
+}
+
+/* ---- Filter tier (inside the header) ---------------------------------- */
+QFrame#PowerGridFilterBox {
+    background-color: @input_bg;
+    border: 1px solid @input_border;
+    border-radius: @radius_small;
+}
+QFrame#PowerGridFilterBox[active="true"] {
+    border: 1px solid @accent;
+}
+QFrame#PowerGridFilterBox[focused="true"] {
+    border: 1px solid @accent;
+}
+QFrame#PowerGridFilterBox[invalid="true"] {
+    border: 1px solid @danger;
+}
+QToolButton#PowerGridOperatorButton {
+    background-color: @op_bg;
+    color: @op_text;
+    border: none;
+    border-top-left-radius: 4px;
+    border-bottom-left-radius: 4px;
+    border-top-right-radius: 0px;
+    border-bottom-right-radius: 0px;
+    font-family: @font_family;
+    font-size: 8pt;
+    font-weight: 600;
+    padding: 0px;
+}
+QToolButton#PowerGridOperatorButton:hover {
+    background-color: @accent_soft;
+    color: @accent;
+}
+QFrame#PowerGridFilterBox[active="true"] QToolButton#PowerGridOperatorButton {
+    background-color: @accent_soft;
+    color: @accent;
+}
+QLineEdit#PowerGridFilterEdit {
+    background-color: transparent;
+    color: @text;
+    border: none;
+    padding: 0px 6px;
+    font-family: @font_family;
+    font-size: @font_size;
+    selection-background-color: @accent;
+    selection-color: @accent_text;
+}
+QFrame#PowerGridFilterBox QComboBox#PowerGridFilterCombo {
+    background-color: transparent;
+    color: @text;
+    border: none;
+    padding: 0px 8px;
+    font-family: @font_family;
+    font-size: @font_size;
+}
+QFrame#PowerGridFilterBox QComboBox#PowerGridFilterCombo QAbstractItemView {
+    background-color: @surface;
+    color: @text;
+    border: 1px solid @border;
+    selection-background-color: @accent_soft;
+    selection-color: @accent;
+    outline: 0;
+}
+
+/* ---- Options button --------------------------------------------------- */
+QToolButton#PowerGridOptionsButton {
+    background-color: @accent;
+    border: none;
+    border-radius: @radius_small;
+}
+QToolButton#PowerGridOptionsButton:hover {
+    background-color: @accent;
+    border: 2px solid @accent_soft;
+}
+
+/* ---- Summary bar -------------------------------------------------------- */
+QFrame#PowerGridSummaryBar {
+    background-color: @summary_bg;
+    border: none;
+    border-top: 1px solid @border;
+}
+QWidget#PowerGridSummaryInner {
+    background-color: transparent;
+}
+QLabel#PowerGridSummaryCell {
+    background-color: transparent;
+    color: @muted;
+    padding: 0px 8px;
+    font-family: @font_family;
+    font-size: @font_size;
+}
+QLabel#PowerGridSummaryCell:hover {
+    background-color: @hover;
+}
+QLabel#PowerGridSummaryCell[active="true"] {
+    background-color: @accent_soft;
+    color: @accent;
+}
+
+/* ---- Menus and popups --------------------------------------------------- */
+QMenu {
+    background-color: @surface;
+    color: @text;
+    border: 1px solid @border;
+    border-radius: 8px;
+    padding: 4px;
+    font-family: @font_family;
+    font-size: @font_size;
+}
+QMenu::item {
+    padding: 6px 28px 6px 10px;
+    border-radius: @radius_small;
+}
+QMenu::item:selected {
+    background-color: @hover;
+    color: @text;
+}
+QMenu::item:disabled {
+    color: @muted;
+    background-color: transparent;
+}
+QMenu::item:checked {
+    color: @accent;
+    font-weight: 600;
+}
+QMenu::separator {
+    height: 1px;
+    background: @border;
+    margin: 4px 6px;
+}
+QMenu::indicator {
+    width: 14px;
+    height: 14px;
+    margin-left: 6px;
+    border: 1px solid @input_border;
+    border-radius: 3px;
+    background: @input_bg;
+}
+QMenu::indicator:checked {
+    background: @accent;
+    border: 1px solid @accent;
+}
+QMenu QLineEdit {
+    background-color: @input_bg;
+    color: @text;
+    border: 1px solid @input_border;
+    border-radius: @radius_small;
+    padding: 4px 6px;
+}
+QMenu QPushButton {
+    background-color: @op_bg;
+    color: @op_text;
+    border: none;
+    border-radius: @radius_small;
+    padding: 3px 8px;
+}
+QMenu QPushButton:hover {
+    background-color: @accent_soft;
+    color: @accent;
+}
+QMenu QPushButton:disabled {
+    color: @muted;
+}
+QMenu QListWidget, QMenu QTreeWidget {
+    background-color: @surface;
+    color: @text;
+    border: 1px solid @border;
+    border-radius: @radius_small;
+    outline: 0;
+}
+QMenu QLabel#PowerGridMenuTitle {
+    color: @muted;
+    font-weight: 600;
+    padding: 4px 8px 0px 8px;
+}
+
+/* ---- Columnas panel ------------------------------------------------------ */
+QFrame#PowerGridColumnsPanel {
+    background-color: @surface;
+    color: @text;
+    border: 1px solid @border;
+    border-radius: 8px;
+    font-family: @font_family;
+    font-size: @font_size;
+}
+QFrame#PowerGridColumnsPanel QLabel#PowerGridPanelHint {
+    color: @muted;
+}
+QFrame#PowerGridColumnsPanel QFrame#PowerGridPanelSeparator {
+    background: @border;
+    max-height: 1px;
+    border: none;
+}
+QFrame#PowerGridColumnsPanel QScrollArea {
+    background: transparent;
+    border: none;
+}
+QFrame#PowerGridColumnsPanel QWidget#PowerGridPanelList {
+    background: transparent;
+}
+QPushButton#PowerGridPanelBack {
+    background: transparent;
+    color: @text;
+    border: none;
+    font-weight: 600;
+    text-align: left;
+    padding: 4px 6px;
+}
+QPushButton#PowerGridPanelLink {
+    background: transparent;
+    color: @accent;
+    border: none;
+    padding: 2px 6px;
+}
+QPushButton#PowerGridPanelLink:hover, QPushButton#PowerGridPanelBack:hover {
+    background: @hover;
+    border-radius: @radius_small;
+}
+
+/* ---- Subtables ----------------------------------------------------------- */
+QWidget#subTableBar {
+    background-color: @header_bg;
+    border-top: 1px solid @border;
+}
+QLabel#subTableTitle {
+    color: @header_text;
+    font-weight: 600;
+    font-family: @font_family;
+    font-size: @font_size;
+}
+QPushButton#subCloseButton {
+    background: transparent;
+    color: @muted;
+    border: none;
+    border-radius: @radius_small;
+}
+QPushButton#subCloseButton:hover {
+    background: @hover;
+    color: @text;
+}
+QSplitter::handle:vertical {
+    background: @border;
+    height: 2px;
+}

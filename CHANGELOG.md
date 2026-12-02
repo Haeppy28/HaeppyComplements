@@ -4,6 +4,50 @@ Las notas de version de HaeppyComplements siguen
 [Keep a Changelog](https://keepachangelog.com/es/1.1.0/) y
 [SemVer](https://semver.org/lang/es/).
 
+## [2.0.0] - 2026-12-02
+
+Rediseno de **PowerGrid**. Version con cambios incompatibles.
+
+### Añadido
+
+- Encabezado de dos niveles: titulo y fila de filtros alineada a cada columna
+  (los editores se posicionan desde la geometria real del encabezado).
+- 13 operadores de filtro con selector por columna: contiene, empieza/termina,
+  igual, distinto, mayor/menor (con igual) y entre; con sus negaciones.
+- Varios valores separados por `;` en cualquier operador; busqueda sin
+  acentos ni mayusculas.
+- Comparaciones tipadas de numeros y fechas, con periodos parciales de fecha.
+- Tipos de columna `datetime` y `badge`; formato numerico `es_CO`.
+- Panel "Columnas" (mostrar, ocultar, restablecer), columnas movibles.
+- Barra de resumen alineada con `distinct` ademas de las operaciones previas.
+- `save_state()` / `restore_state()` y senal `stateChanged`.
+- Temas `light` y `dark` por tokens (`@define`, `@extends`) y `set_tokens()`.
+- Excel con celdas tipadas y colores del tema.
+- Modelo y proxy propios con rendimiento alto en decenas de miles de filas.
+
+### Cambiado
+
+- Nueva API: `PowerGrid(columns, rows, ...)`; `ColumnDef(key, title, ...)` con
+  clave distinta del titulo; `set_rows`, `visible_rows`, `set_filters_visible`,
+  `set_subtable_config(columns, summary=..., filters=...)`.
+- Las demos usan la API 2.0 y viven en `examples/powergrid_examples/`.
+
+### Corregido
+
+- Numeros y fechas se ordenaban como texto.
+- El formato numerico de la columna se ignoraba en la celda mostrada.
+- `;` (varios valores) solo funcionaba con "contiene".
+- Los editores de filtro se posicionaban con un desplazamiento fijo (`x + 16`).
+
+### Eliminado
+
+- `setup_table`, `filter_type`, `summaries=`, `data=`, `load_data`, `get_data`,
+  `is_filter_visible` / `set_filter_visible`, `set_menu_icons`,
+  `style_preset` / `set_style_preset` / `load_style_from_file`.
+- Los presets `default_style`, `modern_blue`, `modern_teal`, `dark_blue` y
+  `violaceo_blue` (reemplazados por `light` y `dark`), iconos sin uso,
+  `examples/example_style`, `examples/example_icons` y la guia de estilos 1.x.
+
 ## [1.0.0] - 2026-08-19
 
 Primera release: **PowerGrid** como primer componente de HaeppyComplements.

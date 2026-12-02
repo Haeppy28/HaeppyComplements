@@ -1,7 +1,7 @@
 """demo_nomina_db.py - PowerGrid + SQLite real (nomina).
 
 Requiere haber generado la base primero:
-    python ejemplos/example_db_sql/build_db.py
+    python example_db_sql/build_db.py
 
 Estructura (lazy loading con SQL real):
   Nivel 1: documentos de nomina (428)          -> empleados por doc_key
@@ -21,92 +21,51 @@ from PySide6.QtWidgets import (
     QLabel, QPushButton, QMessageBox,
 )
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src"))
-from haeppycomplements.powergrid import setup_table
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "src"))
+from haeppycomplements.powergrid import PowerGrid
 from haeppycomplements.powergrid.core.column_def import ColumnDef
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 DB_PATH = os.path.join(BASE, "example_db_sql", "nomina.db")
 
 # ============================================================================
-# Iconos del menú del encabezado (carpeta example_icons)
-# ============================================================================
-# PowerGrid trae iconos por defecto; aquí se cargan SVGs de ejemplo desde la
-# carpeta example_icons. Estados: normal | checked | selected (hover sin
-# marcar) | selected_checked (hover + marcada) | disabled.
-# Cada valor: "archivo.svg" (colores propios) o ("archivo.svg", "#color").
-EXAMPLE_ICONS = os.path.join(BASE, "example_icons")
-
-
-def _menu_icon(name):
-    return os.path.join(EXAMPLE_ICONS, name)
-
-
-MENU_ICON_CONFIG = {
-    "asc": {
-        "normal":           _menu_icon("sort_up.svg"),
-        "selected":         (_menu_icon("sort_up.svg"), "#ffffff"),
-        "selected_checked": ("check.svg", "#ffffff"),
-    },
-    "desc": {
-        "normal":           _menu_icon("sort_down.svg"),
-        "selected":         (_menu_icon("sort_down.svg"), "#ffffff"),
-        "selected_checked": ("check.svg", "#ffffff"),
-    },
-    "clear": {
-        "normal":   _menu_icon("sort_clear.svg"),
-        "selected": (_menu_icon("sort_clear.svg"), "#ffffff"),
-    },
-    "copy": {
-        "normal":   _menu_icon("clipboard.svg"),
-        "selected": (_menu_icon("clipboard.svg"), "#ffffff"),
-    },
-    "filters": {
-        "normal":           _menu_icon("filter_funnel.svg"),
-        "selected":         (_menu_icon("filter_funnel.svg"), "#ffffff"),
-        "checked":          _menu_icon("not_filter_funnel.svg"),
-        "selected_checked": ("not_filter_funnel.svg", "#ffffff"),
-    },
-    "export": {
-        "normal":   _menu_icon("excel.svg"),
-        "selected": (_menu_icon("excel.svg"), "#ffffff"),
-    },
-}
-
-# ============================================================================
 # Columnas
 # ============================================================================
 HEADERS = [
-    ColumnDef("doc_key",   type="text",   width=105, is_key=True, summary="count"),
-    ColumnDef("FECHA",     type="date",   width=95,  format="dd/MM/yyyy", filter_operator=">="),
-    ColumnDef("NMTIPO",    type="text",   width=70),
-    ColumnDef("NMNUMERO",  type="number", width=85),
-    ColumnDef("DEVENGOS",  type="number", width=110, format="#,##0.00", summary="sum"),
-    ColumnDef("DEDUCCIONES", type="number", width=110, format="#,##0.00", summary="sum"),
-    ColumnDef("NETO A PAGAR", type="number", width=115, format="#,##0.00", summary="sum"),
+    ColumnDef("doc_key", "doc_key", width=105, is_key=True, summary="count"),
+    ColumnDef("fecha", "FECHA", type="date", width=95, format="dd/MM/yyyy", filter_operator=">="),
+    ColumnDef("nmtipo", "NMTIPO", width=70),
+    ColumnDef("nmnumero", "NMNUMERO", type="number", width=85, format="0"),
+    ColumnDef("devengos", "DEVENGOS", type="number", width=110, format="#,##0.00", summary="sum"),
+    ColumnDef("deducciones", "DEDUCCIONES", type="number", width=110, format="#,##0.00",
+              summary="sum"),
+    ColumnDef("neto", "NETO A PAGAR", type="number", width=115, format="#,##0.00",
+              summary="sum"),
 ]
 
 EMP_HEADERS = [
-    ColumnDef("CEDULA",    type="text",   width=100, is_key=True, summary="count"),
-    ColumnDef("NOMBRE",    type="text",   width=300),
-    ColumnDef("DEVENGO",   type="number", width=110, format="#,##0.00", summary="sum"),
-    ColumnDef("DEDUCCION", type="number", width=110, format="#,##0.00", summary="sum"),
-    ColumnDef("NETO",      type="number", width=110, format="#,##0.00", summary="sum"),
-    ColumnDef("CONCEPTOS", type="number", width=95, summary="sum"),
+    ColumnDef("cedula", "CEDULA", width=100, is_key=True, summary="count"),
+    ColumnDef("nombre", "NOMBRE", width=300),
+    ColumnDef("devengo", "DEVENGO", type="number", width=110, format="#,##0.00", summary="sum"),
+    ColumnDef("deduccion", "DEDUCCION", type="number", width=110, format="#,##0.00",
+              summary="sum"),
+    ColumnDef("neto", "NETO", type="number", width=110, format="#,##0.00", summary="sum"),
+    ColumnDef("conceptos", "CONCEPTOS", type="number", width=95, format="0", summary="sum"),
 ]
 
 CONCEPT_HEADERS = [
-    ColumnDef("CPTO",       type="text",   width=60),
-    ColumnDef("NOMBRECPTO", type="text",   width=240),
-    ColumnDef("FECHA",      type="date",   width=90, format="dd/MM/yyyy"),
-    ColumnDef("DEVENGO",    type="number", width=100, format="#,##0.00", summary="sum"),
-    ColumnDef("DEDUCCION",  type="number", width=100, format="#,##0.00", summary="sum"),
-    ColumnDef("VALOR",      type="number", width=100, format="#,##0.00", summary="sum"),
-    ColumnDef("TPCPTO",     type="text",   width=60),
-    ColumnDef("GRUPO",      type="text",   width=65),
-    ColumnDef("NOMBRECARG", type="text",   width=220),
-    ColumnDef("NOMBRECCO",  type="text",   width=180),
-    ColumnDef("NOMBREZONA", type="text",   width=120),
+    ColumnDef("cpto", "CPTO", width=60),
+    ColumnDef("nombrecpto", "NOMBRECPTO", width=240),
+    ColumnDef("fecha", "FECHA", type="date", width=90, format="dd/MM/yyyy"),
+    ColumnDef("devengo", "DEVENGO", type="number", width=100, format="#,##0.00", summary="sum"),
+    ColumnDef("deduccion", "DEDUCCION", type="number", width=100, format="#,##0.00",
+              summary="sum"),
+    ColumnDef("valor", "VALOR", type="number", width=100, format="#,##0.00", summary="sum"),
+    ColumnDef("tpcpto", "TPCPTO", width=60),
+    ColumnDef("grupo", "GRUPO", width=65),
+    ColumnDef("nombrecarg", "NOMBRECARG", width=220),
+    ColumnDef("nombrecco", "NOMBRECCO", width=180),
+    ColumnDef("nombrezona", "NOMBREZONA", width=120),
 ]
 
 # ============================================================================
@@ -154,7 +113,7 @@ class NominaDbWindow(QMainWindow):
             QMessageBox.critical(
                 self, "Base no encontrada",
                 "No existe nomina.db.\nEjecuta primero:\n"
-                "python ejemplos/example_db_sql/build_db.py",
+                "python example_db_sql/build_db.py",
             )
             sys.exit(1)
 
@@ -183,22 +142,12 @@ class NominaDbWindow(QMainWindow):
 
         # --- Tabla principal: documentos (carga inicial: SOLO 428 filas) ---
         docs = self._fetch_docs()
-        self.grid = setup_table(
-            columns=HEADERS,
-            data=docs,
-            filters=True,
-            filter_visible=True,
-            summaries=["sum", "count"],
-            editable=False,
-            row_height=22,
-            filter_row_height=22,
-            stretch_last_section= False,
-        )
+        self.grid = PowerGrid(HEADERS, docs, summary=True, row_height=26)
 
         # Nivel 1 -> Empleados (lazy sincrono: SQL por doc_key)
         self.grid.set_subtable_config(
-            columns=EMP_HEADERS,
-            summaries=["sum", "count"],
+            EMP_HEADERS,
+            summary=True,
             title="Detalle de empleados - documento {doc_key}",
         )
         self.grid.set_expandable(True)
@@ -207,15 +156,12 @@ class NominaDbWindow(QMainWindow):
         # Nivel 2 -> Conceptos (lazy sincrono: SQL por doc_key + CEDULA)
         emp_grid = self.grid.sub_grid()
         emp_grid.set_subtable_config(
-            columns=CONCEPT_HEADERS,
-            summaries=["sum", "count"],
+            CONCEPT_HEADERS,
+            summary=True,
             title="Conceptos liquidados para el empleado {CEDULA} - {NOMBRE}",
         )
         emp_grid.set_expandable(True)
         emp_grid.set_subtable_loader(self._load_concepts)
-
-        # Mismos iconos de ejemplo para las subtablas de nivel 1.
-        #emp_grid.set_menu_icons(MENU_ICON_CONFIG)
 
         layout.addWidget(self.grid)
 
@@ -265,10 +211,8 @@ class NominaDbWindow(QMainWindow):
             self._update_status(f"{doc_key}: {row['n']} empleados (consulta {self._queries})")
 
     def _find_source_row(self, doc_key):
-        for r in range(self.grid._model.rowCount()):
-            if str(self.grid._model.get_raw_value(r, 0)) == str(doc_key):
-                return r
-        return None
+        src = self.grid.model.find_row_by_key(doc_key)
+        return src if src >= 0 else None
 
     def _update_status(self, msg):
         self.status.setText(f"Consultas SQL: {self._queries} | {msg}")

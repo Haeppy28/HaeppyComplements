@@ -14,26 +14,23 @@ from PySide6.QtWidgets import (
     QPushButton, QHBoxLayout, QLabel, QMessageBox, QGroupBox
 )
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src"))
-from haeppycomplements.powergrid import setup_table, ColumnDef
+from haeppycomplements.powergrid import PowerGrid, ColumnDef
 
 
 HEADERS = [
-    ColumnDef("Codigo",   type="text",     width=100, editable=True),
-    ColumnDef("Fecha",    type="date",     width=120, editable=True,
-              filter_operator=">="),
-    ColumnDef("Doc.",     type="text",     width=110, editable=True),
-    ColumnDef("Tercero",  type="text",     width=140, editable=True),
-    ColumnDef("Debito",   type="number",   width=110, editable = True,summary="sum",
-              format="$#,##0.00",
-              filter_operator=">=",
-              foreground=lambda r: "#28a745" if r[4] and float(r[4]) > 1000 else None),
-    ColumnDef("Credito",  type="number",   width=110, editable = True, summary="sum",
-              format="$#,##0.00",
-              filter_operator=">=",
-              foreground=lambda r: "#dc3545" if r[5] and float(r[5]) > 1000 else None),
-    ColumnDef("Estado",   type="combo",    width=120, editable = True,
+    ColumnDef("codigo", "Codigo", width=100, editable=True, is_key=True),
+    ColumnDef("fecha", "Fecha", type="date", width=120, editable=True),
+    ColumnDef("doc", "Doc.", width=110, editable=True),
+    ColumnDef("tercero", "Tercero", width=140, editable=True),
+    ColumnDef("debito", "Debito", type="number", width=110, editable=True,
+              summary="sum", format="$#,##0.00",
+              foreground=lambda r: "#16a34a" if r[4] and float(r[4]) > 1000 else None),
+    ColumnDef("credito", "Credito", type="number", width=110, editable=True,
+              summary="sum", format="$#,##0.00",
+              foreground=lambda r: "#dc2626" if r[5] and float(r[5]) > 1000 else None),
+    ColumnDef("estado", "Estado", type="combo", width=120, editable=True,
               items=["Aprobado", "Anulado", "En Proceso", "Pendiente"]),
-    ColumnDef("Sel",      type="checkbox", width=60),
+    ColumnDef("sel", "Sel", type="checkbox", width=60),
 ]
 
 DATA = [
@@ -104,111 +101,9 @@ class DemoWindow(QMainWindow):
         dyn_l.addStretch()
         dyn.setLayout(dyn_l)
 
-        # Estilo global personalizado
-        app = QApplication.instance()
-        app.setStyleSheet("""
-            QScrollArea {
-                background-color: #FAFAFA;
-                border: 1px solid #D1D5DB;
-                border-radius: 6px;
-            }
-            QTableView {
-                background-color: #FAFAFA;
-                border: 1px solid #D1D5DB;
-                border-radius: 4px;
-                gridline-color: #E5E7EB;
-                font: 10px "Ubuntu";
-                color: #1F2937;
-            }
-            QHeaderView::section {
-                background-color: #2A3988;
-                color: white;
-                padding: 6px 4px;
-                border: none;
-                border-right: 1px solid #3447AA;
-                font-weight: bold;
-                font: 10px "Ubuntu";
-            }
-            QTableView::QLineEdit {
-                padding: 0px;
-                margin: 0px;
-                border: none;
-                border-radius: 0px;
-                background: #FFFFFF;
-                font: 11px "Ubuntu";
-                color: #1F2937;
-            }
-            QTableView::item {
-                padding: 0px 0px;
-                color: #1F2937;
-                border-bottom: 1px solid #F3F4F6;
-            }
-            QTableView::item:selected {
-                background-color: #E4E4FF;
-                color: #2A3988;
-            }            
-            QTableView::item:hover {
-                background-color: #F3F4F6;
-            }
-            QTableView::item:alternate {
-                background-color: #F9FAFB;
-            }
-            QLineEdit {
-                background-color: #FFFFFF;
-                border: none;
-                border-radius: 4px;
-                padding: 4px 6px;
-                font: 10px "Ubuntu";
-                color: #1F2937;
-            }
-            QLineEdit:focus {
-                border: 1px solid #2A3988;
-                background-color: #F9FAFB;
-            }
-            QPushButton {
-                background-color: #2A3988;
-                color: white;
-                border: none;
-                border-radius: 4px;
-                padding: 6px 12px;
-                font: 11px "Ubuntu";
-                font-weight: bold;
-            }
-            QPushButton:hover {
-                background-color: #1E3A8A;
-            }
-            QPushButton:pressed {
-                background-color: #16204D;
-            }
-        """)
-
         # Tabla con nueva configuracion
-        self.grid = setup_table(
-            columns=HEADERS,
-            data=DATA,
-            parent=central,
-            filters=True,
-            filters_position="top",
-            filter_type="both",
-            filter_visible=True,
-            summaries=["sum", "count"],
-            summaries_position="bottom",
-            summary_style="""
-                SummaryBar {
-                    background-color: #E4E4FF;
-                    border-top: 2px solid #2A3988;
-                    padding: 3px 0px;
-                    font-weight: bold;
-                    color: #1F2937;
-                    font: 11px "Ubuntu";
-                }
-            """,
-            editable=True,
-            sortable=True,
-            resizable=True,
-            zebra=True,
-            stretch_last_section=False,
-        )
+        self.grid = PowerGrid(HEADERS, DATA, parent=central, summary=True,
+                              editable=True)
 
         # Sub-tablas
         self.grid.set_expandable(False)
@@ -224,7 +119,8 @@ class DemoWindow(QMainWindow):
         layout.addWidget(self.status)
 
     def _add_row(self):
-        self.grid.add_row()
+        self.grid.add_row(["DOC-%03d" % (self.grid.row_count() + 1), "01/02/2024", "", "",
+                           0.0, 0.0, "Pendiente", False])
         self._update_status()
 
     def _del_row(self):
@@ -232,7 +128,7 @@ class DemoWindow(QMainWindow):
         self._update_status()
 
     def _show_data(self):
-        data = self.grid.get_data()
+        data = self.grid.visible_rows()
         text = f"Total filas: {len(data)}\n\n"
         for i, row in enumerate(data[:8]):
             text += f"Fila {i+1}: {row[:5]}...\n"
@@ -241,8 +137,8 @@ class DemoWindow(QMainWindow):
         QMessageBox.information(self, "Datos", text)
 
     def _toggle_filters(self):
-        nuevo = not self.grid.is_filter_visible()
-        self.grid.set_filter_visible(nuevo)
+        nuevo = not self.grid.filters_visible()
+        self.grid.set_filters_visible(nuevo)
         QMessageBox.information(
             self, "Filtros",
             f"Filtros de cajas {'visibles' if nuevo else 'ocultos'}."
@@ -261,13 +157,13 @@ class DemoWindow(QMainWindow):
         )
 
     def _reset(self):
-        self.grid.load_data(DATA)
+        self.grid.set_rows(DATA)
         self.grid.clear_filters()
         self._update_status()
 
     def _update_status(self):
-        v = self.grid.proxy.rowCount()
-        t = self.grid.model.rowCount()
+        v = self.grid.visible_row_count()
+        t = self.grid.row_count()
         self.status.setText(f"Filas: {v}/{t} | Columnas: {len(HEADERS)}")
 
     def showEvent(self, event):

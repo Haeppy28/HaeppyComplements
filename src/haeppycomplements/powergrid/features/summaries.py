@@ -1,98 +1,92 @@
-"""Resúmenes - Suma, conteo, promedio, min, max."""
+"""Summary operations over the visible rows (computed from the model caches)."""
+
+import datetime as _dt
+from html import escape
+from typing import List, Optional
+
+from ..core.formatting import format_date, format_number, get_number_format
+
+SUMMARY_OPS = ("count", "distinct", "sum", "avg", "min", "max")
+
+# Label shown in the bar cell: "<label> <b>value</b>".
+BAR_LABELS = {
+    "count": "Recuento", "distinct": "Distintos", "sum": "Suma",
+    "avg": "Promedio", "min": "Mín", "max": "Máx",
+}
+# Text of the options in the summary menu.
+MENU_LABELS = {
+    "count": "Recuento", "distinct": "Recuento de distintos", "sum": "Suma",
+    "avg": "Promedio", "min": "Mínimo", "max": "Máximo",
+}
+NUMBERS_ONLY_HINT = "Suma y Promedio: solo números"
+NO_VALUE = "—"
 
 
-def compute_summary(data, columns, operations):
-    """Calcula resúmenes para las columnas especificadas.
+def allowed_ops(col_type: str) -> List[str]:
+    """Operations that make sense for a column type."""
+    if col_type == "checkbox":
+        return ["count"]
+    if col_type == "number":
+        return list(SUMMARY_OPS)
+    return ["count", "distinct", "min", "max"]
 
-    Args:
-        data: Lista de filas.
-        columns: Lista de ColumnDef.
-        operations: Lista de operaciones o dict {col_index: operation}.
 
-    Returns:
-        Dict: {col_index: {operation: value}}
+def _count_text(n: int) -> str:
+    return format_number(n, "#,##0")
+
+
+def _nonempty(cdef, cache, rows) -> List[int]:
+    if cdef.type == "checkbox":
+        marks = cache.sort
+        return [r for r in rows if marks[r] == 1]
+    display = cache.display
+    return [r for r in rows if display[r] != ""]
+
+
+def compute_summary(op: str, cdef, cache, rows, total_rows: int,
+                    filtered: bool) -> str:
+    """Formatted value of ``op`` over ``rows`` (source row indexes).
+
+    ``filtered`` is True when filters are active: the count then reads
+    ``"2 de 5"`` (visible of total non-empty cells).
     """
-    results = {}
+    if op == "count":
+        n = len(_nonempty(cdef, cache, rows))
+        if filtered:
+            total = len(_nonempty(cdef, cache, range(total_rows)))
+            return f"{_count_text(n)} de {_count_text(total)}"
+        return _count_text(n)
+    if op == "distinct":
+        display = cache.display
+        return _count_text(len({display[r] for r in rows if display[r] != ""}))
 
-    # Convertir operations a dict si es lista
-    if isinstance(operations, list):
-        ops_dict = {}
-        for col_idx, col_def in enumerate(columns):
-            if col_def.summary:
-                ops_dict[col_idx] = col_def.summary
-        operations = ops_dict
+    if cdef.type == "number":
+        nums = [cache.num[r] for r in rows if cache.num[r] is not None]
+        fmt = get_number_format(cdef.effective_format)
+        if op == "sum":
+            return fmt.format(sum(nums))
+        if not nums:
+            return NO_VALUE
+        if op == "avg":
+            return fmt.format(sum(nums) / len(nums))
+        return fmt.format(min(nums) if op == "min" else max(nums))
 
-    for col_idx, op in operations.items():
-        if col_idx >= len(columns):
-            continue
+    if cdef.type in ("date", "datetime"):
+        days = [cache.day[r] for r in rows if cache.day[r] is not None]
+        if not days:
+            return NO_VALUE
+        d = _dt.date.fromordinal(min(days) if op == "min" else max(days))
+        return format_date(d, "dd/MM/yyyy")
 
-        col_def = columns[col_idx]
-        values = []
-        non_empty = 0
-        for row in data:
-            if col_idx >= len(row):
-                continue
-            raw = row[col_idx]
-            if raw is not None and str(raw) != "":
-                non_empty += 1
-            try:
-                v = float(raw) if raw else 0.0
-                values.append(v)
-            except (ValueError, TypeError):
-                pass
-
-        col_results = {}
-        ops = [op] if isinstance(op, str) else op
-
-        for o in ops:
-            if o == "sum":
-                if values:
-                    col_results["sum"] = sum(values)
-            elif o == "count":
-                # Cuenta celdas NO vacias (semantica COUNTA), sin exigir que
-                # el valor sea numerico: permite contar codigos alfanumericos.
-                col_results["count"] = non_empty
-            elif o == "avg":
-                if values:
-                    col_results["avg"] = sum(values) / len(values)
-            elif o == "min":
-                if values:
-                    col_results["min"] = min(values)
-            elif o == "max":
-                if values:
-                    col_results["max"] = max(values)
-
-        if col_results:
-            results[col_idx] = col_results
-
-    return results
+    present = [r for r in rows if cache.folded[r] != ""]
+    if not present:
+        return NO_VALUE
+    pick = min if op == "min" else max
+    return cache.display[pick(present, key=cache.folded.__getitem__)]
 
 
-def format_summary_value(value, operation, col_def=None):
-    """Formatea un valor de resumen para mostrar."""
-    fmt = col_def.format if col_def else None
-
-    if operation == "count":
-        return str(int(value))
-
-    if operation in ("sum", "avg", "min", "max"):
-        if fmt:
-            try:
-                return f"{value:{fmt}}"
-            except:
-                pass
-        return f"{value:,.2f}"
-
-    return str(value)
-
-
-def label_for_operation(op):
-    """Retorna la etiqueta para una operación."""
-    labels = {
-        "sum": "Total",
-        "count": "Conteo",
-        "avg": "Promedio",
-        "min": "Mínimo",
-        "max": "Máximo",
-    }
-    return labels.get(op, op.capitalize())
+def format_cell_html(op: Optional[str], value: str) -> str:
+    """Rich text of a summary cell."""
+    if not op:
+        return ""
+    return f"{BAR_LABELS[op]} <b>{escape(value)}</b>"

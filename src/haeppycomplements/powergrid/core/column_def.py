@@ -1,86 +1,140 @@
-"""Definicion de columnas para PowerGrid."""
+"""Column definition for PowerGrid 2.0."""
+
+from typing import Any, Callable, Dict, List, Optional
+
+from .filters import OPERATOR_CODES, default_operator, normalize_operator
+from .formatting import (
+    DEFAULT_DATE_FORMAT, DEFAULT_DATETIME_FORMAT, DEFAULT_NUMBER_FORMAT,
+)
+
+COLUMN_TYPES = ("text", "number", "date", "datetime", "badge", "checkbox", "combo")
+SUMMARY_OPS = ("count", "distinct", "sum", "avg", "min", "max")
+BADGE_ROLES = ("success", "warning", "danger", "info", "muted", "accent")
+ALIGNMENTS = ("left", "center", "right")
 
 
 class ColumnDef:
-    """Define una columna de la tabla.
+    """Describes one column of a ``PowerGrid``.
 
     Args:
-        name: Nombre visible de la columna.
-        key: Key interna (si no se especifica, = name).
-        type: Tipo de dato: "text", "number", "date", "combo", "checkbox", "button".
-        width: Ancho inicial en pixeles.
-        min_width: Ancho minimo.
-        editable: Si la celda es editable.
-        checkable: Si una columna type="checkbox" puede marcarse/desmarcarse.
-            Con False, las celdas muestran el estado pero no se pueden alternar
-            (ni por clic ni con la tecla Espacio) y el header no muestra el
-            checkbox de "marcar/desmarcar todo". Default: True.
-        visible: Si la columna es visible.
-        format: Formato de visualizacion (ej: "#,##0.00", "dd/MM/yyyy").
-        summary: Operacion de resumen: "sum", "count", "avg", "min", "max".
-        summary_label: Etiqueta personalizada en el resumen.
-        filter: True/False o lista de modos de filtro.
-        filter_operator: Operador de filtro por defecto para la columna.
-            "contains", "not_contains", "=", "!=", ">", "<", ">=", "<=", "between".
-            Si no se especifica, se deduce del tipo: texto->"contains", numero->">=", fecha->">=".
-        items: Para type="combo": valores del desplegable.
-        alignment: "left", "center", "right".
-        background: Color fijo o funcion(row) -> color.
-        foreground: Color fijo o funcion(row) -> color.
-        groupable: Si se puede agrupar por esta columna.
-        is_key: True si esta columna es la clave identificadora del registro
-            (ej: codigo de un documento). Se usa con el lazy loading de
-            subtablas: al expandir una fila, PowerGrid devuelve el valor de
-            esta columna (subtableKeyRequested / set_subtable_loader).
-            Si ninguna columna tiene is_key=True, se usa el indice de fila.
+        key: dict key / attribute name of the row value; also used in the
+            saved view state and in the public API (``set_filter("key", ...)``).
+        title: header text (defaults to ``key``).
+        type: ``"text"``, ``"number"``, ``"date"``, ``"datetime"``, ``"badge"``,
+            ``"checkbox"`` or ``"combo"``.
+        width: initial width in pixels.
+        min_width: minimum width in pixels.
+        stretch: the column takes the remaining width (use it on one column).
+        visible: initial visibility.
+        hideable: ``False`` keeps the column always visible (shown as
+            " · fija" in the *Columnas* panel).
+        is_key: the value of this column identifies the row in signals and
+            lazy subtables.  Without any key column the source row index is
+            used.
+        format: number pattern (``"#,##0.00"`` default, ``"#,##0"``,
+            ``"$#,##0"``, ``"0.0%"``), date pattern (``"dd/MM/yyyy"``) or
+            datetime pattern (``"dd/MM/yyyy h:mm a"``).
+        alignment: ``None`` (by type), ``"left"``, ``"center"`` or ``"right"``.
+        summary: default summary operation: ``None``, ``"count"``,
+            ``"distinct"``, ``"sum"``, ``"avg"``, ``"min"`` or ``"max"``.
+        filter: ``False`` removes the filter editor of the column.
+        filter_operator: default operator code; ``None`` picks ``contains``
+            for text-like columns and ``ge`` for numbers and dates.
+        badges: for ``type="badge"``: ``{label: role}`` with roles ``success``,
+            ``warning``, ``danger``, ``info``, ``muted`` or ``accent``.
+        items: items of a ``type="combo"`` editor.
+        editable: allow inline editing of the cells.
+        foreground, background: fixed color or ``callable(values) -> color``
+            where ``values`` is the list of the row's values.
+        checkable: for ``type="checkbox"``: ``False`` makes the cells (and the
+            header "select all" box) read-only.
+        empty_text: text shown in empty cells (e.g. "Nunca"); filters, sorting
+            and summaries still treat those cells as empty.
     """
 
     def __init__(
         self,
-        name,
-        key=None,
-        type="text",
-        width=100,
-        min_width=40,
-        editable=False,
-        checkable=True,
-        visible=True,
-        format=None,
-        summary=None,
-        summary_label=None,
-        filter=True,
-        filter_operator=None,
-        items=None,
-        alignment="left",
-        background=None,
-        foreground=None,
-        groupable=True,
-        is_key=False,
+        key: str,
+        title: Optional[str] = None,
+        type: str = "text",
+        width: int = 100,
+        min_width: int = 40,
+        stretch: bool = False,
+        visible: bool = True,
+        hideable: bool = True,
+        is_key: bool = False,
+        format: Optional[str] = None,
+        alignment: Optional[str] = None,
+        summary: Optional[str] = None,
+        filter: bool = True,
+        filter_operator: Optional[str] = None,
+        badges: Optional[Dict[str, str]] = None,
+        items: Optional[List[str]] = None,
+        editable: bool = False,
+        foreground: Any = None,
+        background: Any = None,
+        checkable: bool = True,
+        empty_text: str = "",
     ):
-        self.name = name
-        self.key = key if key else name
+        if type not in COLUMN_TYPES:
+            raise ValueError(f"Unknown column type {type!r}; use one of {COLUMN_TYPES}")
+        if alignment is not None and alignment not in ALIGNMENTS:
+            raise ValueError(f"Unknown alignment {alignment!r}; use one of {ALIGNMENTS}")
+        if summary is not None and summary not in SUMMARY_OPS:
+            raise ValueError(f"Unknown summary {summary!r}; use one of {SUMMARY_OPS}")
+        self.key = str(key)
+        self.title = title if title is not None else self.key
         self.type = type
-        self.width = width
-        self.min_width = min_width
-        self.editable = editable
-        self.checkable = checkable
-        self.visible = visible
+        self.width = int(width)
+        self.min_width = int(min_width)
+        self.stretch = bool(stretch)
+        self.visible = bool(visible)
+        self.hideable = bool(hideable)
+        self.is_key = bool(is_key)
         self.format = format
-        self.summary = summary
-        self.summary_label = summary_label if summary_label else name
-        self.filter = filter
-        self.items = items if items else []
         self.alignment = alignment
-        self.background = background
-        self.foreground = foreground
-        self.groupable = groupable
-        self.is_key = is_key
-        # Operador por defecto segun tipo
-        if filter_operator:
-            self.filter_operator = filter_operator
-        elif type == "number":
-            self.filter_operator = ">="
-        elif type == "date":
-            self.filter_operator = ">="
+        self.summary = summary
+        self.filter = bool(filter)
+        if filter_operator is None:
+            self.filter_operator = default_operator(type)
         else:
-            self.filter_operator = "contains"
+            op = normalize_operator(filter_operator)
+            if op not in OPERATOR_CODES:
+                raise ValueError(f"Unknown filter operator {filter_operator!r}")
+            self.filter_operator = op
+        self.badges = dict(badges) if badges else {}
+        self.items = list(items) if items else []
+        self.editable = bool(editable)
+        self.foreground: Optional[Callable] = foreground
+        self.background: Optional[Callable] = background
+        self.checkable = bool(checkable)
+        # Shown (dimmed by the host if wanted) for empty cells; filters, sorting and
+        # summaries still treat the cell as empty. E.g. "Nunca" for a last-login column.
+        self.empty_text = str(empty_text or "")
+
+    # -- derived properties -------------------------------------------
+    @property
+    def effective_format(self) -> Optional[str]:
+        """The display format, with the per-type default applied."""
+        if self.format:
+            return self.format
+        if self.type == "number":
+            return DEFAULT_NUMBER_FORMAT
+        if self.type == "date":
+            return DEFAULT_DATE_FORMAT
+        if self.type == "datetime":
+            return DEFAULT_DATETIME_FORMAT
+        return None
+
+    @property
+    def effective_alignment(self) -> str:
+        if self.alignment:
+            return self.alignment
+        if self.type == "number":
+            return "right"
+        if self.type == "checkbox":
+            return "center"
+        return "left"
+
+    def __repr__(self):
+        return f"ColumnDef({self.key!r}, type={self.type!r})"

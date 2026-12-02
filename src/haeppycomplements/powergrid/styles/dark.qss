@@ -1,0 +1,36 @@
+/* PowerGrid 2.0 - dark style: the rules of light.qss with a dark palette. */
+
+@extends light;
+
+@define surface #161b26;
+@define text #e6e9f0;
+@define muted #8a94a7;
+@define border #2a3345;
+@define header_bg #1c2331;
+@define header_text #f1f5f9;
+@define filter_bg #181e2b;
+@define input_bg #121722;
+@define input_border #2f3a4f;
+@define op_bg #232c3d;
+@define op_text #aab4c5;
+@define accent #4f8cff;
+@define accent_text #ffffff;
+@define accent_soft #1e2c4d;
+@define selection_bg #1f2c4a;
+@define selection_text #e6e9f0;
+@define hover #1f2738;
+@define zebra #1a2030;
+@define summary_bg #1a202d;
+@define danger #ef5350;
+@define badge_success_bg #12301f;
+@define badge_success_text #5fd08e;
+@define badge_warning_bg #3a2a10;
+@define badge_warning_text #f0b14a;
+@define badge_danger_bg #3d1a1a;
+@define badge_danger_text #f08585;
+@define badge_info_bg #1e2c4d;
+@define badge_info_text #7aa8ff;
+@define badge_muted_bg #232c3d;
+@define badge_muted_text #8a94a7;
+@define badge_accent_bg #1e2c4d;
+@define badge_accent_text #7aa8ff;

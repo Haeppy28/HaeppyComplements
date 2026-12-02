@@ -1,381 +1,217 @@
-> **Manual del componente PowerGrid** (generado desde la documentacion original).
+> **Manual del componente PowerGrid 2.0.**
 > Instalacion y uso de todo el proyecto: ver [README.md](../README.md).
 
 # PowerGrid
 
-Tabla avanzada con filtros, resumenes y edicion inline para PySide6.
+Tabla avanzada para PySide6: filtros en el encabezado, resumenes alineados,
+columnas movibles, subtablas con carga bajo demanda, exportacion a Excel y
+temas claro/oscuro por tokens de color.
 
 ## Instalacion
 
 ```bash
-pip install PowerGrid
-```
-
-O desde el codigo fuente:
-```bash
-cd ExtendedQtableview
-pip install -e .
+pip install haeppycomplements
+pip install "haeppycomplements[excel]"   # + exportar a Excel (openpyxl)
 ```
 
 ## Uso basico
 
 ```python
-from haeppycomplements.powergrid import setup_table, ColumnDef
-from PySide6.QtWidgets import QApplication, QMainWindow
+from PySide6.QtWidgets import QApplication
+from haeppycomplements.powergrid import PowerGrid, ColumnDef
 
 app = QApplication([])
-window = QMainWindow()
 
-grid = setup_table(
-    columns=[
-        ColumnDef("Codigo", type="text", width=100),
-        ColumnDef("Fecha",  type="date", width=120, editable=True),
-        ColumnDef("Total",  type="number", width=100, summary="sum"),
-        ColumnDef("Estado", type="combo", width=120,
-                  items=["Aprobado", "Anulado"]),
-        ColumnDef("Sel",    type="checkbox", width=50),
-    ],
-    data=[["DOC-001", "15/01/2024", 1500.00, "Aprobado", True]],
-    parent=window,
-    filters=True,              # Habilita filtros
-    filter_type="both",        # "boxes" | "menu" | "both" | "none"
-    filter_visible=True,       # Toggle para mostrar/ocultar
-    summaries=["sum", "count"],# Resumenes
-    summary_style="""          # Estilo CSS personalizado
-        SummaryBar {
-            background-color: #e8f0fe;
-            border-top: 2px solid #4a90d9;
-        }
-    """,
-)
+columns = [
+    ColumnDef("nombre", "Nombre", width=180, is_key=True),
+    ColumnDef("ingreso", "Ingreso", type="date", width=110, format="dd/MM/yyyy"),
+    ColumnDef("salario", "Salario", type="number", width=120, format="$#,##0.00",
+              summary="sum"),
+    ColumnDef("estado", "Estado", type="badge", width=110,
+              badges={"Activo": "success", "Inactivo": "muted"}),
+]
+rows = [["Ana Gomez", "15/01/2024", 4500000, "Activo"],
+        ["Luis Perez", "02/03/2025", 3200000, "Inactivo"]]
 
-window.setCentralWidget(grid)
-window.show()
+grid = PowerGrid(columns, rows, summary=True)
+grid.resize(900, 400)
+grid.show()
 app.exec()
 ```
 
-## Parametros de setup_table
+## Constructor de PowerGrid
 
-### Columnas
-| Parametro | Tipo | Default | Descripcion |
-|-----------|------|---------|-------------|
-| columns | List[ColumnDef] | None | Definicion de columnas |
-| headers | List[str] | None | Nombres (si no hay ColumnDef) |
-| data | List[list] | None | Datos iniciales |
+`PowerGrid(columns, rows=None, parent=None, *, filters=True, summary=False,
+sortable=True, editable=False, zebra=True, row_height=30, debounce_ms=250,
+style="light", tokens=None, context_menu=True)`
 
-### Filtros
-| Parametro | Tipo | Default | Descripcion |
-|-----------|------|---------|-------------|
-| filters | bool | True | Habilitar filtros |
-| filters_position | str | "top" | "top" o "bottom" |
-| filter_type | str | "both" | "boxes", "menu", "both", "none" |
-| filter_visible | bool | True | Mostrar/ocultar cajas de filtro |
-| filter_style | str | None | CSS personalizado para la fila de filtros |
-| multi_filter_separator | str | ";" | Separador para criterios OR |
-
-### Resumenes
-| Parametro | Tipo | Default | Descripcion |
-|-----------|------|---------|-------------|
-| summaries | list | None | ["sum","count","avg","min","max"] |
-| summaries_position | str | "bottom" | "top" o "bottom" |
-| summary_style | str | None | CSS personalizado para la barra |
-
-### Personalizacion
-| Parametro | Tipo | Default | Descripcion |
-|-----------|------|---------|-------------|
-| colors | dict | None | header_bg, header_fg, selection_bg, etc. |
-| row_height | int | 28 | Alto de fila |
-| header_height | int | 32 | Alto de header |
-| zebra | bool | True | Colores alternados |
-| grid_lines | bool | True | Lineas de grid |
-
-## Operadores de filtro disponibles en cajas
-
-| Operador | Descripcion | Ejemplo |
-|----------|-------------|---------|
-| contains | Contiene el texto | "comision" |
-| not contains | No contiene el texto | "!comision" |
-| = | Igual a | "=1000" |
-| != | Diferente de | "!=Anulado" |
-| > | Mayor que | ">1000" |
-| < | Menor que | "<500" |
-| >= | Mayor o igual que | ">=1000" |
-| <= | Menor o igual que | "<=500" |
-| between | Entre dos valores | "1000,5000" |
-
-Multiples criterios OR: usar ";" como separador (configurable).
-Ejemplo en caja de texto: "comision; salario; factura"
-
-## Metodos de la API
-
-```python
-grid.set_filter_visible(True/False)  # Mostrar/ocultar filtros
-grid.toggle_filters()                # Alternar visibilidad
-grid.is_filter_visible()             # Consultar estado
-grid.clear_filters()                 # Limpiar todos los filtros
-grid.add_row([...])                  # Agregar fila
-grid.delete_selected_row()           # Eliminar fila seleccionada
-grid.load_data(data)                 # Recargar datos
-grid.get_data()                      # Obtener copia de datos
-grid.get_visible_data()              # Solo datos visibles (filtrados)
-grid.set_expandable(True)            # Activar sub-tablas por doble clic
-grid.set_subtable_data(data, headers)# Establecer datos de sub-tablas
-
-grid.set_expandable(True)            # Activar sub-tablas por doble clic
-grid.set_subtable_data(data, headers)# Establecer datos de sub-tablas
-```
-
-## SubTablas con Lazy Loading (carga bajo demanda)
-
-En entornos reales con muchos registros (ej. documentos de nomina con miles de
-empleados), precargar todas las SubTablas con `set_subtable_data(data, headers)`
-es costoso: habria que consultar todo aunque el usuario solo vea la tabla
-principal. PowerGrid ofrece un modo lazy en el que **solo se consultan los
-datos de la SubTabla cuando el usuario expande una fila**.
-
-### 1. Marcar la columna clave con `is_key=True`
-
-```python
-HEADERS = [
-    ColumnDef("Codigo", type="text", width=100, is_key=True),  # <-- clave del padre
-    ColumnDef("Fecha",  type="date", width=90),
-    ...
-]
-```
-
-Al expandir una fila, PowerGrid devuelve el valor de la columna `is_key=True`
-(el codigo del documento, por ejemplo). Si ninguna columna esta marcada, se
-devuelve el indice de fila fuente.
-
-### 2a. Modo asincrono (senal `subtableKeyRequested`)
-
-```python
-grid.set_expandable(True)
-grid.set_subtable_data(None, SUB_HEADERS)   # solo encabezados, NO consulta nada
-grid.subtableKeyRequested.connect(self._load_subtable)
-
-
-def _load_subtable(self, key):
-    rows = db.query("SELECT ... WHERE documento = ?", key)  # su consulta real
-    self.grid.load_subtable_data(rows, key=key)              # respuesta a PowerGrid
-```
-
-### 2b. Modo sincrono (callback `set_subtable_loader`)
-
-```python
-grid.set_subtable_loader(self._load_subtable)
-
-
-def _load_subtable(self, key):
-    return db.query("SELECT ... WHERE documento = ?", key)   # devuelve las filas
-```
-
-El callback tambien puede devolver `None` (consulta asincrona) y responder
-luego con `load_subtable_data(rows, key=key)`.
-
-### SubTablas anidadas (varios niveles)
-
-Cada SubTabla es un `PowerTableView` completo: puede tener su propio lazy
-loading. Se obtiene con `sub_grid()` y se configura como el principal:
-
-```python
-emp_grid = grid.sub_grid()              # SubTabla de empleados
-emp_grid.set_subtable_data(None, SUB_CONCEPTOS_HEADERS)
-emp_grid.set_expandable(True)
-emp_grid.set_subtable_loader(self._load_conceptos)  # clave = Codigo Empleado (is_key)
-```
-
-Ejemplo completo: `examples/demo_lazy_subtables.py` (20 documentos x 100
-empleados x 4 conceptos, con contador de consultas).
-
-## Titulo dinamico en las SubTablas
-
-Cada SubTabla puede mostrar un titulo descriptivo en lugar del generico
-"Detalle", combinando texto fijo y valores de la fila padre (la fila que se
-esta expandiendo). Se configura con `set_subtable_title(template)` o con el
-parametro `title=` de `set_subtable_data` / `set_subtable_config`.
-
-### Placeholders (string)
-
-```python
-grid.set_subtable_data(None, SUB_EMPLEADOS_HEADERS,
-                       title="Detalle de empleados documento - {KEY}")
-
-emp_grid = grid.sub_grid()
-emp_grid.set_subtable_data(None, SUB_CONCEPTOS_HEADERS,
-                           title="Conceptos liquidados para el empleado {KEY} - {NOMBRE}")
-```
-
-- `{KEY}`: valor de la columna `is_key=True` de la fila padre (o el indice de
-  fila si no hay columna marcada).
-- `{NombreColumna}`: valor de cualquier columna de la fila padre, resolucion
-  case-insensitive por `ColumnDef.name` o `ColumnDef.key`, con su formato de
-  visualizacion (ej. numeros como `1,000.00`).
-- Columna inexistente: se reemplaza por vacio.
-
-### Callable
-
-```python
-grid.set_subtable_title(lambda row: f"Doc {row[0]} - {row[1]}")
-```
-
-El callable recibe la fila padre como lista de valores y debe devolver el texto.
-Con `None` o `""` se restaura el titulo por defecto `"Detalle"`.
-
-Ejemplo completo: `examples/demo_lazy_subtables.py`.
-
-## Demo con base SQLite real (nomina)
-
-Los archivos en `examples/example_db_sql/` permiten probar PowerGrid con
-datos reales y consultas SQL: `nomina_db.XLSX` (428 documentos y 46.308
-transacciones de nomina) se convierte en una base SQLite y el demo usa lazy
-loading real.
-
-### 1. Construir la base
-
-```python
-python examples/example_db_sql/build_db.py
-```
-
-Genera `nomina.db` con las tablas `documentos` y `transacciones` (con
-indices en `doc_key` y `(doc_key, CEDULA)` para las consultas del lazy
-loading). Requiere `openpyxl`.
-
-### 2. Ejecutar el demo
-
-```python
-python examples/demo_nomina_db.py
-```
-
-Estructura (los 3 niveles se consultan bajo demanda con SQL real):
-- Nivel 1: **documentos** (428) -> empleados por `doc_key`
-- Nivel 2: **empleados** (hasta 241 por documento) -> conceptos por `doc_key + CEDULA`
-- Nivel 3: **conceptos liquidados** del empleado
-
-La barra de estado muestra el contador de consultas SQL: al iniciar solo se
-consultan los 428 documentos; los empleados y conceptos se consultan únicamente
-cuando se expande cada fila. Los titulos dinamicos muestran el contexto
-(`doc_key`, `CEDULA`, `NOMBRE`) y las barras de resumen suman los valores.
-
-## Popup del encabezado (clic derecho)
-
-El clic derecho sobre cualquier encabezado abre un menu contextual con:
-
-- **Ordenar**: Ascendente / Descendente / Quitar orden (tambien disponible
-  programaticamente con `grid.sort_by_column(col, Qt.SortOrder)` o `None`).
-- **Filtrar por {columna}**: filtro tipo Excel con buscador y botones
-  **Seleccionar todo** (marca solo los valores visibles segun la busqueda),
-  **Ninguno**, **Quitar filtro**, **Aplicar** y **Cancelar**. La caja de
-  busqueda solo determina que valores se muestran; **Aplicar** confirma la
-  seleccion y **Cancelar** la descarta. Los valores de cada columna muestran
-  solo los disponibles tras los filtros de las demas columnas (como Excel).
-  En columnas `type="date"` la lista se agrupa en **Año -> Mes -> Fecha** con
-  seleccion jerarquica (marcar/desmarcar un año o mes propaga a sus fechas).
-  En columnas checkbox o cuando `filter_type` no incluye menu, esta seccion se
-  omite pero el resto del popup sigue disponible.
-- **Copiar tabla al portapapeles**: copia encabezados + filas visibles como
-  TSV (`grid.copy_table(only_visible=True/False)`); con filtros activos copia
-  solo las filas visibles.
-- **Mostrar/Ocultar fila de filtros**: alterna la visibilidad de la fila de
-  filtros (check indicando el estado actual).
-- **Exportar a Excel**: exporta la vista actual a `.xlsx` (ver seccion "Exportación a Excel").
-
-## Iconos del menú del encabezado (parametrizables)
-
-PowerGrid incluye iconos por defecto, pero el desarrollador puede
-reemplazarlos por acción y por estado sin tocar la librería:
-
-- **Por tabla** (se aplica a todos los popups):
-
-  ```python
-  grid.set_menu_icons({
-      "asc":  {"normal": "sort_up.svg", "checked": "check.svg"},
-      "copy": {"normal": ("clipboard.svg", "#3b82f6")},
-  })
-  
-  # o directamente en setup_table:
-  grid = setup_table(columns=..., data=..., menu_icons={...})
-  ```
-
-- **Por instancia del menú** (ajuste fino dentro del popup):
-
-  ```python
-  menu.act_asc.icons(normal="sort_up.svg", checked="check.svg")
-  menu.act_copy.icons(normal=("clipboard.svg", "#3b82f6"))
-  ```
-
-### Especificación de un icono
-
-| Valor | Significado |
+| Parametro | Descripcion |
 |---|---|
-| `"sort_up.svg"` | SVG de `haeppycomplements/powergrid/resources` con sus propios colores |
-| `("sort_up.svg", "#ff0000")` | SVG tintado al color indicado |
-| `r"C:/mis/iconos/flecha.svg"` | SVG propio (ruta absoluta) |
-| `None` | Restaurar el default del nivel superior |
+| `columns` | Lista de `ColumnDef` (claves unicas) |
+| `rows` | Listas, dicts (por clave) u objetos (atributo = clave) |
+| `filters` | Muestra la fila de filtros del encabezado al inicio |
+| `summary` | Habilita la barra de resumen |
+| `sortable` | Orden al hacer clic en el titulo |
+| `editable` | Edicion en linea de las columnas con `editable=True` |
+| `zebra` | Filas alternadas |
+| `row_height` | Alto de fila en px |
+| `debounce_ms` | Espera tras escribir en un filtro antes de aplicarlo |
+| `style` | Tema: `"light"` o `"dark"` |
+| `tokens` | Diccionario de tokens que sobreescribe el tema |
+| `context_menu` | Menu contextual de las filas (copiar fila) |
 
-### Acciones y estados
+### ColumnDef
 
-Acciones: `asc`, `desc`, `clear`, `copy`, `filters`, `export`.
-Estados: `normal`, `checked` (marcada/activa), `selected` (hover sin marcar),
-`selected_checked` (hover + marcada), `disabled`.
-Si no se define `selected_checked`, el hover sobre una opción marcada usa `selected`.
-Si no se define `disabled`, Qt auto-grisa el icono normal como de costumbre.
+`ColumnDef(key, title=None, type="text", width=100, min_width=40, stretch=False,
+visible=True, hideable=True, is_key=False, format=None, alignment=None, empty_text="",
+summary=None, filter=True, filter_operator=None, badges=None, items=None,
+editable=False, foreground=None, background=None, checkable=True)`
 
-Precedencia: **instancia del menú** > **tabla** > **default de PowerGrid**.
+- **type**: `text`, `number`, `date`, `datetime`, `badge`, `checkbox`, `combo`.
+- **format**: numeros `"#,##0.00"`, `"$#,##0.00"`, `"0"`; fechas con tokens
+  `dd/MM/yyyy`, `dd/MM/yyyy hh:mm`, etc. Salida `es_CO` (miles `.`, decimales `,`,
+  redondeo half-up).
+- **summary**: `count`, `distinct`, `sum`, `avg`, `min`, `max` (segun el tipo).
+- **filter_operator**: operador inicial (`contains` para texto, `ge` para
+  numeros y fechas). Los codigos de 1.x (`">="`, `"="`) siguen aceptandose.
+- **badges**: `{valor: rol}` con roles `success`, `warning`, `danger`, `info`,
+  `muted`, `accent`.
+- **foreground / background**: color fijo o `callable(values) -> color`.
+- **hideable=False**: la columna no se puede ocultar (panel "Columnas").
+- **empty_text**: texto que se muestra en las celdas vacías (por ejemplo "Nunca"); los filtros, el orden y el resumen las siguen tratando como vacías.
+- **checkable=False**: checkbox de solo lectura.
 
-## Exportación a Excel
+## Filtros
 
-Exporta la **vista actual** de la tabla (solo columnas visibles y filas
-que cumplen los filtros) a un archivo `.xlsx` con `openpyxl`, respetando
-los tipos de `ColumnDef` (números reales, fechas, Verdadero/Falso) y el
-estilo visual del `.qss` cargado (encabezados, zebra, fuentes, bordes,
-anchos, alineación), con las líneas de cuadrícula apagadas.
+Cada columna tiene una caja en el encabezado con un boton de operador. Operadores:
+
+| Codigo | Significado |
+|---|---|
+| `contains`, `not_contains` | Contiene / no contiene |
+| `starts`, `ends`, `not_starts`, `not_ends` | Empieza / termina (o no) |
+| `eq`, `ne` | Igual / distinto |
+| `gt`, `ge`, `lt`, `le` | Mayor, mayor o igual, menor, menor o igual |
+| `between` | Entre dos valores: `2026; 2027` |
+
+- La comparacion ignora mayusculas y acentos.
+- **Varios valores** con `;`: los operadores positivos aceptan que *cualquiera*
+  coincida; los negativos exigen que *ninguno* coincida. `between` necesita
+  exactamente 2 valores; con otra cantidad el filtro queda inactivo y la caja se
+  marca como invalida.
+- En columnas numericas y de fecha la comparacion es tipada; en fechas se
+  aceptan periodos parciales (`2026`, `03/2026`).
+- El menu de la columna (clic derecho en el titulo) abre el filtro por valores
+  (lista con busqueda; arbol Ano -> Mes -> Fecha para fechas).
 
 ```python
-# Opción 1: ruta predefinida (guarda directo y abre Excel)
-grid.export_excel(path="C:/Reportes/Nomina.xlsx")
-
-# Opción 2: diálogo de guardado
-grid.export_excel(save_dialog=True)   # o simplemente grid.export_excel()
-
-# Sin abrir automáticamente el archivo
-grid.export_excel(path="...", open_file=False)
+grid.set_filter("salario", "ge", "3000000")
+grid.filter_of("salario")        # ("ge", "3000000")
+grid.clear_filters()
+grid.set_filters_visible(False)
 ```
 
-También está disponible desde el **menú contextual del encabezado**
-("Exportar a Excel..."). Requiere `openpyxl` (`pip install openpyxl`).
+## Resumenes
 
-## Estilos default (presets)
-
-PowerGrid incluye 5 hojas de estilo default y permite cargar una propia:
-
-| Preset | Archivo | Identidad |
-|---|---|---|
-| `"modern_gray"` | `default_style.qss` | gris azulado medio (tokens) |
-| `"modern_blue"` | `modern_blue.qss` | azul corporativo |
-| `"modern_teal"` | `modern_teal.qss` | teal oscuro |
-| `"dark_blue"` | `dark_blue.qss` | modo oscuro |
-| `"violaceo_blue"` | `violaceo_blue.qss` | azul violáceo |
+Con `summary=True` la barra inferior muestra el resultado bajo cada columna (solo
+sobre filas filtradas). Clic en una celda para elegir otra operacion.
 
 ```python
-# Seleccionar el preset al crear
-grid = setup_table(columns=..., data=..., style_preset="modern_blue")
-
-# Cambiar en caliente
-grid.set_style_preset("dark_blue")
-
-# Restaurar el preset actual (o el default si no hay preset)
-grid.set_style(None)
-
-# Cargar un .qss propio
-grid.load_style_from_file("ruta/estilo.qss")
-
-# O directamente una ruta como preset inicial
-grid = setup_table(columns=..., data=..., style_preset="ruta/estilo.qss")
+grid.set_summary("salario", "avg")
+grid.summary_value("salario")    # texto formateado
+grid.set_summary_visible(False)
 ```
 
-Los tres presets usan **tokens de color** (`__TOKEN__ = #hex` en el bloque
-`TOKENS DE COLOR - VALORES DE MAQUINA` de la cabecera, sustituidos por
-PowerGrid al cargar): editar los valores de la máquina retematiza toda la
-hoja. Para crear un estilo propio basta copiar uno de los presets y cambiar
-los valores de sus tokens.
+## Columnas y vista
+
+Arrastrar un titulo reordena; el boton de opciones (esquina del encabezado)
+abre el panel **Columnas** para mostrar/ocultar.
+
+```python
+grid.set_column_visible("correo", False)
+grid.move_column("salario", 0)
+grid.set_column_width("nombre", 220)
+grid.sort_by("salario", "desc")          # sort_by("", None) quita el orden
+state = grid.save_state()                # dict JSON-serializable
+grid.restore_state(state)                # tolerante: nunca lanza
+grid.stateChanged.connect(lambda s: ...) # al mover, ocultar, ordenar, redimensionar
+```
+
+El estado no guarda los valores de los filtros.
+
+## Datos y senales
+
+```python
+grid.set_rows(rows)       # reemplaza filas (mantiene filtros y orden)
+grid.add_row(row)
+grid.remove_row(source_row)
+grid.rows()               # objetos originales
+grid.visible_rows()       # filtradas y en el orden mostrado
+grid.selected_key()       # valor de la columna is_key de la fila actual
+grid.select_key(key)
+```
+
+Senales: `rowSelected(key)`, `rowActivated(key)` (doble clic o Enter),
+`filtersChanged()`, `stateChanged(dict)`, `subtableKeyRequested(key)`.
+
+## Subtablas con lazy loading
+
+Marcar la columna clave del padre con `is_key=True`.
+
+```python
+grid.set_subtable_config(SUB_COLUMNS, summary=True,
+                         title="Detalle - documento {KEY}")
+grid.set_expandable(True)
+
+# Sincrono: el callback devuelve las filas
+grid.set_subtable_loader(lambda key: consultar(key))
+
+# Asincrono: responder con load_subtable_data
+grid.subtableKeyRequested.connect(pedir_filas)
+grid.load_subtable_data(filas, key=key)
+
+# Datos precargados por fila de origen
+grid.set_subtable_data({0: [[...], [...]]}, ["Cuenta", "Debito"])
+```
+
+Titulo dinamico: `{KEY}` es la clave de la fila padre y `{Columna}` cualquier
+columna del padre (por titulo o clave) con su formato; tambien puede ser una
+funcion que recibe los valores de la fila. `grid.sub_grid()` devuelve el grid
+anidado, que admite a su vez `set_expandable` y otro loader (varios niveles).
+
+## Temas y tokens
+
+Hay dos temas: `light` y `dark` (en `powergrid/styles/*.qss`). Un tema define
+tokens con `@define nombre valor;` y puede heredar con `@extends light;`.
+
+```python
+grid.set_style("dark")
+grid.set_tokens({"accent": "#16a34a", "header_bg": "#ecfdf5"})
+grid.tokens()      # tokens vigentes
+```
+
+Tokens principales: `surface`, `text`, `muted`, `border`, `header_bg`,
+`header_text`, `filter_bg`, `input_bg`, `input_border`, `op_bg`, `op_text`,
+`accent`, `accent_text`, `accent_soft`, `selection_bg`, `selection_text`, `hover`,
+`zebra`, `summary_bg`, `danger`, `font_family`, `font_size`, `radius`,
+`radius_small` y `badge_<rol>_bg` / `badge_<rol>_text`.
+
+## Exportar y copiar
+
+```python
+grid.copy_table()                              # TSV al portapapeles
+grid.export_excel("/ruta/salida.xlsx")         # guarda y abre
+grid.export_excel(save_dialog=True)            # pide la ruta
+grid.export_excel(path, open_file=False)
+```
+
+El Excel respeta columnas visibles en orden visual, filas filtradas y orden
+actual, con celdas tipadas (numeros, fechas), formato de numero equivalente y los
+colores del tema. Requiere `openpyxl`; si falta, la opcion del menu queda
+deshabilitada.
+
+## Demos
+
+En `examples/powergrid_examples/`: `demo_contable.py`, `demo_style_contable.py`
+(temas y tokens), `demo_lazy_subtables.py`, y `demo_nomina_db.py` /
+`demo_full_powergrid.py` (SQLite `example_db_sql/nomina.db`, generada con
+`build_db.py` a partir de un Excel de origen no versionado).

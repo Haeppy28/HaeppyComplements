@@ -1,84 +1,106 @@
-"""Tests de estilos: sustitucion de tokens, presets, cambio en caliente y render."""
+"""Styles and tokens: light/dark, set_tokens, custom .qss files, rendering."""
 import os
 import re
 import tempfile
 
-from haeppycomplements.powergrid import setup_table
-from haeppycomplements.powergrid.core.column_def import ColumnDef
-from haeppycomplements.powergrid.features.excel_export import extract_style
-from haeppycomplements.powergrid.ui.table_view import _STYLE_PRESETS
+from PySide6.QtGui import QColor
 
-COLS = [ColumnDef("Codigo", type="text", width=120),
-        ColumnDef("Valor", type="number", width=120)]
+from haeppycomplements.powergrid import ColumnDef, PowerGrid
+from haeppycomplements.powergrid.core import theme
 
+COLS = [ColumnDef("a", "Codigo", width=120), ColumnDef("b", "Valor", type="number", width=120)]
+ROWS = [{"a": "x", "b": 1.0}, {"a": "y", "b": 2.0}, {"a": "z", "b": 3.0}]
 
-def test_default_modern_gray(qapp):
-    g = setup_table(columns=COLS, data=[["x", 1.0]], style_preset="modern_gray")
-    s = extract_style(g._style)
-    assert s["header_bg"] == "7A8396"
-    assert not re.findall(r"__[A-Z0-9_]+__", g._style.replace("__TOKEN__", ""))
-    assert g.style_preset == "modern_gray"
-    assert _STYLE_PRESETS["modern_gray"] == "default_style.qss"
-
-
-def test_preset_modern_blue(qapp):
-    g = setup_table(columns=COLS, data=[["x", 1.0]], style_preset="modern_blue")
-    s = extract_style(g._style)
-    assert s["header_bg"] == "3B5394"
-    assert s["zebra_bg"] == "ECEDEE"
-    assert s["table_bg"] == "FAFAFA"
-    assert g.style_preset == "modern_blue"
+LIGHT_TOKENS = {
+    "surface": "#ffffff", "text": "#1d2230", "muted": "#677083", "border": "#e2e7ee",
+    "header_bg": "#f1f5f9", "header_text": "#0f172a", "filter_bg": "#fafbfc",
+    "input_bg": "#ffffff", "input_border": "#d5dbe4", "op_bg": "#eef1f5",
+    "op_text": "#4b5563", "accent": "#2563eb", "accent_text": "#ffffff",
+    "accent_soft": "#e8efff", "selection_bg": "#e8efff", "selection_text": "#1d2230",
+    "hover": "#f1f5f9", "zebra": "#fafbfc", "summary_bg": "#f8fafc", "danger": "#c62828",
+    "font_family": '"Segoe UI"', "font_size": "9pt", "radius": "6px", "radius_small": "5px",
+    "badge_success_bg": "#e7f6ee", "badge_success_text": "#1f7a46",
+    "badge_warning_bg": "#fdf1e1", "badge_warning_text": "#b26a00",
+    "badge_danger_bg": "#fde8e8", "badge_danger_text": "#c62828",
+    "badge_info_bg": "#e8efff", "badge_info_text": "#2563eb",
+    "badge_muted_bg": "#eef1f5", "badge_muted_text": "#677083",
+    "badge_accent_bg": "#e8efff", "badge_accent_text": "#2563eb",
+}
 
 
-def test_preset_dark_blue(qapp):
-    g = setup_table(columns=COLS, data=[["x", 1.0]], style_preset="dark_blue")
-    s = extract_style(g._style)
-    assert s["header_bg"] == "1E2A44"
-    assert s["zebra_bg"] == "272D3C"
-    assert s["item_color"] == "E6E9F0"
-    assert g.style_preset == "dark_blue"
+def test_default_light_tokens_match_spec(qapp):
+    g = PowerGrid(COLS, ROWS)
+    assert g.tokens() == LIGHT_TOKENS
+    assert not re.findall(r"@[a-z_]+", g.styleSheet().replace("@extends", ""))
 
 
-def test_hot_style_switch(qapp):
-    g = setup_table(columns=COLS, data=[["x", 1.0]], style_preset="modern_gray")
-    path = g.set_style_preset("dark_blue")
-    assert path and path.endswith("dark_blue.qss")
-    assert extract_style(g._style)["item_color"] == "E6E9F0"
-    assert g.style_preset == "dark_blue"
-    g.set_style(None)
-    assert extract_style(g._style)["item_color"] == "E6E9F0"
-    path = g.set_style_preset("modern_gray")
-    assert path.endswith("default_style.qss")
-    assert extract_style(g._style)["header_bg"] == "7A8396"
-
-    assert g.set_style_preset("inexistente") is None
-    assert g.style_preset == "modern_gray"
+def test_dark_style_extends_light(qapp):
+    g = PowerGrid(COLS, ROWS, style="dark")
+    t = g.tokens()
+    assert set(t) == set(LIGHT_TOKENS)
+    assert t["surface"] != LIGHT_TOKENS["surface"] and QColor(t["surface"]).lightness() < 80
+    assert "QTableView" in g.styleSheet() and t["surface"] in g.styleSheet()
 
 
-def test_custom_path_preset(qapp):
-    custom = os.path.join(tempfile.gettempdir(), "custom_preset.qss")
-    with open(custom, "w", encoding="utf-8") as f:
-        f.write("/* __BRAND_DEEP__ = #00AA00 */\n"
-                "PowerTableView QHeaderView::section { background-color: __BRAND_DEEP__; color: __TEXT_ON_BRAND__; }")
-    g = setup_table(columns=COLS, data=[["x", 1.0]], style_preset=custom)
-    assert extract_style(g._style)["header_bg"] == "00AA00"
-    os.remove(custom)
+def test_tokens_param_and_set_tokens(qapp):
+    g = PowerGrid(COLS, ROWS, tokens={"accent": "#ff0000"})
+    assert g.tokens()["accent"] == "#ff0000" and g.tokens()["header_bg"] == "#f1f5f9"
+    assert "#ff0000" in g.styleSheet()
+    g.set_tokens({"header_bg": "#112233"})
+    assert g.tokens()["header_bg"] == "#112233" and g.tokens()["accent"] == "#ff0000"
+    g.set_style("dark")                       # user tokens survive a style change
+    assert g.tokens()["accent"] == "#ff0000" and g.tokens()["header_bg"] == "#112233"
+    assert g.tokens()["surface"] != LIGHT_TOKENS["surface"]
 
 
-def test_presets_render_mark_pixels(qapp):
-    """Cada preset renderiza su color de marca en la cabecera (pixeles)."""
-    data = [["A", 1.0], ["B", 2.0], ["C", 3.0]]
-    for preset, rgb in [("modern_gray", (0x7A, 0x83, 0x96)),
-                        ("modern_blue", (0x3B, 0x53, 0x94)),
-                        ("dark_blue", (0x1E, 0x2A, 0x44))]:
-        g = setup_table(columns=COLS, data=data, style_preset=preset)
+def test_custom_qss_file_with_defines(qapp):
+    path = os.path.join(tempfile.gettempdir(), "pg_custom_style.qss")
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write("@define accent #00aa00;\nQTableView { background: @surface; color: @accent; }\n")
+    g = PowerGrid(COLS, ROWS, style=path)
+    assert g.tokens()["accent"] == "#00aa00" and g.tokens()["surface"] == "#ffffff"
+    assert "color: #00aa00" in g.styleSheet() and "background: #ffffff" in g.styleSheet()
+    os.remove(path)
+
+
+def test_missing_style_keeps_current(qapp):
+    g = PowerGrid(COLS, ROWS, style="dark")
+    before = g.styleSheet()
+    g.set_style("/no/such/file.qss")
+    assert g.styleSheet() == before
+    g2 = PowerGrid(COLS, ROWS, style="/no/such/file.qss")      # falls back to light
+    assert g2.tokens() == LIGHT_TOKENS
+
+
+def test_render_replaces_longest_token_first():
+    out = theme.render("a: @accent_soft; b: @accent; c: @unknown;",
+                       {"accent": "#111111", "accent_soft": "#222222"})
+    assert out == "a: #222222; b: #111111; c: @unknown;"
+
+
+def test_header_and_surface_render_token_colors(qapp):
+    for style, key in (("light", "header_bg"), ("dark", "header_bg")):
+        g = PowerGrid(COLS, ROWS, style=style)
+        g.resize(500, 300)
         g.show()
         for _ in range(6):
             qapp.processEvents()
         img = g.grab().toImage()
-        n = sum(1 for y in range(img.height()) for x in range(img.width())
-                if (lambda c: abs(c.red() - rgb[0]) < 25
-                    and abs(c.green() - rgb[1]) < 25
-                    and abs(c.blue() - rgb[2]) < 25)(img.pixelColor(x, y)))
-        assert n > 300, preset
+        want = QColor(g.tokens()[key])
+        hits = sum(1 for x in range(0, 400, 3) for y in range(2, 30)
+                   if img.pixelColor(x, y) == want)
+        assert hits > 200, style
         g.close()
+
+
+def test_badge_colors_come_from_tokens(qapp):
+    cols = [ColumnDef("s", "Estado", type="badge", width=150, badges={"Activo": "success"})]
+    g = PowerGrid(cols, [{"s": "Activo"}] * 3, tokens={"badge_success_bg": "#ff00ff"})
+    g.resize(300, 250)
+    g.show()
+    for _ in range(6):
+        qapp.processEvents()
+    img = g.grab().toImage()
+    magenta = sum(1 for x in range(0, 200) for y in range(60, 150)
+                  if img.pixelColor(x, y) == QColor("#ff00ff"))
+    assert magenta > 100

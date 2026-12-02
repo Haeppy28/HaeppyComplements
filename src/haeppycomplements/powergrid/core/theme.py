@@ -1,0 +1,70 @@
+"""Theme loading for PowerGrid: ``.qss`` templates with ``@token`` placeholders.
+
+A style file may contain, besides ordinary QSS rules:
+
+``@extends light``
+    start from the rules of another style (``light``, ``dark`` or a path);
+``@define name value;``
+    default value of a token (``@define accent #2563eb;``).
+
+Rules use ``@name`` placeholders that are replaced (longest names first) by
+the merged token dictionary: the defaults of the style, then the tokens passed
+to ``PowerGrid(tokens=...)`` / ``set_tokens``.  Python code that paints
+(header, delegates) reads the same dictionary.
+"""
+
+import logging
+import os
+import re
+from typing import Dict, Tuple
+
+log = logging.getLogger("haeppycomplements.powergrid")
+
+STYLE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "styles")
+BUILTIN_STYLES = ("light", "dark")
+
+_DEFINE_RE = re.compile(r"^[ \t]*@define[ \t]+([A-Za-z_][A-Za-z0-9_]*)[ \t]+(.+?);[ \t]*$",
+                        re.MULTILINE)
+_EXTENDS_RE = re.compile(r"^[ \t]*@extends[ \t]+(\S+?);?[ \t]*$", re.MULTILINE)
+_TOKEN_RE = re.compile(r"@([A-Za-z_][A-Za-z0-9_]*)")
+
+
+def style_path(name_or_path: str) -> str:
+    """Resolve ``"light"``/``"dark"`` or a file path to a file path."""
+    if name_or_path in BUILTIN_STYLES:
+        return os.path.normpath(os.path.join(STYLE_DIR, name_or_path + ".qss"))
+    return name_or_path
+
+
+def load_style(name_or_path: str, _seen=None) -> Tuple[str, Dict[str, str]]:
+    """Return ``(rules, default_tokens)`` of a style, resolving ``@extends``."""
+    seen = _seen or set()
+    path = style_path(name_or_path)
+    key = os.path.abspath(path)
+    if key in seen:
+        raise ValueError(f"Circular @extends in style {name_or_path!r}")
+    seen.add(key)
+    with open(path, "r", encoding="utf-8") as fh:
+        text = fh.read()
+
+    base_rules, tokens = "", {}
+    ext = _EXTENDS_RE.search(text)
+    if ext:
+        base = ext.group(1)
+        base_rules, tokens = load_style(base, seen)
+    elif name_or_path != "light" and key != os.path.abspath(style_path("light")):
+        # A custom file without @extends still gets the light token defaults.
+        _rules, tokens = load_style("light", seen | set())
+    tokens = dict(tokens)
+    for m in _DEFINE_RE.finditer(text):
+        tokens[m.group(1)] = m.group(2).strip()
+    rules = _DEFINE_RE.sub("", _EXTENDS_RE.sub("", text))
+    return base_rules + "\n" + rules, tokens
+
+
+def render(rules: str, tokens: Dict[str, str]) -> str:
+    """Replace ``@token`` placeholders (unknown ones are left untouched)."""
+    def sub(match):
+        name = match.group(1)
+        return str(tokens[name]) if name in tokens else match.group(0)
+    return _TOKEN_RE.sub(sub, rules)

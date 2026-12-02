@@ -1,79 +1,80 @@
-"""Tests de exportacion a Excel: columnas ocultas, filas filtradas, formatos y estilo."""
+"""Excel export: visible columns in visual order, filtered rows, typed cells, styling."""
+import datetime as dt
 import os
 import tempfile
-from datetime import date, datetime
 
 from openpyxl import load_workbook
-from PySide6.QtCore import QPoint, Qt
+from PySide6.QtGui import QGuiApplication
 
-from haeppycomplements.powergrid import setup_table
-from haeppycomplements.powergrid.core.column_def import ColumnDef
-from haeppycomplements.powergrid.ui.filter_menu import HeaderContextMenu
+from haeppycomplements.powergrid import ColumnDef, PowerGrid
+from haeppycomplements.powergrid.features.excel_export import _qt_date_format_to_excel
 
 TMP = tempfile.gettempdir()
 
 
 def _grid():
-    cols = [ColumnDef("Codigo", type="text", width=100),
-            ColumnDef("Valor", type="number", width=100, format="#,##0.00"),
-            ColumnDef("Fecha", type="date", width=100, format="dd/MM/yyyy"),
-            ColumnDef("Sel", type="checkbox", width=60),
-            ColumnDef("Oculta", type="number", width=80)]
-    data = [["C", 30.0, "03/01/2025", True, 1.0],
-            ["A", 10.5, "01/01/2025", False, 2.0],
-            ["B", 20.0, "02/01/2025", True, 3.0]]
-    g = setup_table(columns=cols, data=data, filters=True,
-                    filter_type="both", sortable=True)
+    cols = [ColumnDef("code", "Codigo", width=100),
+            ColumnDef("val", "Valor", type="number", width=100, format="$#,##0.00"),
+            ColumnDef("date", "Fecha", type="date", width=100),
+            ColumnDef("when", "Hora", type="datetime", width=140),
+            ColumnDef("sel", "Sel", type="checkbox", width=60),
+            ColumnDef("hid", "Oculta", type="number", width=80)]
+    D = dt.datetime
+    rows = [{"code": "C", "val": 30.0, "date": dt.date(2025, 1, 3), "when": D(2025, 1, 3, 15, 5),
+             "sel": True, "hid": 1.0},
+            {"code": "A", "val": 10.5, "date": dt.date(2025, 1, 1), "when": D(2025, 1, 1, 9, 0),
+             "sel": False, "hid": 2.0},
+            {"code": "B", "val": 20.0, "date": dt.date(2025, 1, 2), "when": D(2025, 1, 2, 0, 0),
+             "sel": True, "hid": 3.0}]
+    g = PowerGrid(cols, rows, debounce_ms=10)
     g.show()
     return g
 
 
 def test_excel_export_content(qapp):
     g = _grid()
-    for _ in range(5):
-        qapp.processEvents()
-    g._header.hideSection(4)
-    g._proxy.set_text_filter(1, ">=", "20")
-    for _ in range(5):
-        qapp.processEvents()
-    assert g.proxy.rowCount() == 2
+    g.set_column_visible("hid", False)
+    g.move_column("val", 0)                        # visual order: Valor, Codigo, ...
+    g.set_filter("val", "ge", "20")
+    g.sort_by("code", "asc")
+    assert g.visible_row_count() == 2
 
     path = os.path.join(TMP, "export_test.xlsx")
     result = g.export_excel(path=path, open_file=False)
     assert result == path and os.path.exists(path)
 
-    wb = load_workbook(path)
-    ws = wb.active
+    ws = load_workbook(path).active
     assert ws.title == "Export" and ws.sheet_view.showGridLines is False
 
-    # Solo columnas visibles.
-    headers = [ws.cell(row=1, column=i).value for i in range(1, 6)]
-    assert headers == ["Codigo", "Valor", "Fecha", "Sel", None]
+    headers = [ws.cell(row=1, column=i).value for i in range(1, 7)]
+    assert headers == ["Valor", "Codigo", "Fecha", "Hora", "Sel", None]   # visible, visual order
 
-    # Solo filas visibles (filtradas): C y B.
-    vals = [ws.cell(row=r, column=1).value for r in range(2, 5)]
-    assert vals == ["C", "B", None]
+    codes = [ws.cell(row=r, column=2).value for r in range(2, 5)]
+    assert codes == ["B", "C", None]                                      # filtered, sorted
 
-    c_valor = ws.cell(row=2, column=2)
-    assert isinstance(c_valor.value, (int, float)) and not isinstance(c_valor.value, bool)
-    assert c_valor.value == 30.0 and c_valor.number_format == "#,##0.00"
+    c_val = ws.cell(row=3, column=1)
+    assert c_val.value == 30.0 and not isinstance(c_val.value, bool)
+    assert c_val.number_format == "$#,##0.00" and c_val.alignment.horizontal == "right"
 
-    c_fecha = ws.cell(row=2, column=3)
-    assert isinstance(c_fecha.value, (date, datetime))
-    assert str(c_fecha.value)[:10] == "2025-01-03"
-    assert c_fecha.number_format == "DD/MM/YYYY"
+    c_date = ws.cell(row=3, column=3)
+    assert isinstance(c_date.value, (dt.date, dt.datetime)) and str(c_date.value)[:10] == "2025-01-03"
+    assert c_date.number_format == "DD/MM/YYYY"
 
-    c_sel = ws.cell(row=2, column=4)
+    c_when = ws.cell(row=3, column=4)
+    assert isinstance(c_when.value, dt.datetime) and c_when.value.hour == 15
+    assert c_when.number_format == "DD/MM/YYYY h:mm AM/PM"
+
+    c_sel = ws.cell(row=3, column=5)
     assert c_sel.value == "Verdadero" and c_sel.alignment.horizontal == "center"
 
-    # Estilo: cabecera de marca + zebra.
-    c_h = ws.cell(row=1, column=1)
-    assert c_h.fill.fgColor.rgb.endswith("7A8396") or c_h.fill.fgColor.rgb == "007A8396"
-    assert c_h.font.bold is True
-    assert "FAFCFC" in ws.cell(row=2, column=1).fill.fgColor.rgb
-    assert "F6F7F8" in ws.cell(row=3, column=1).fill.fgColor.rgb
-
-    assert ws.column_dimensions["A"].width > 5
+    # header styled with the header tokens, zebra with the zebra token
+    t = g.tokens()
+    head = ws.cell(row=1, column=1)
+    assert head.fill.fgColor.rgb[-6:] == t["header_bg"].lstrip("#").upper()
+    assert head.font.bold is True and head.font.color.rgb[-6:] == t["header_text"].lstrip("#").upper()
+    assert ws.cell(row=2, column=1).fill.fgColor.rgb[-6:] == t["surface"].lstrip("#").upper()
+    assert ws.cell(row=3, column=1).fill.fgColor.rgb[-6:] == t["zebra"].lstrip("#").upper()
+    assert ws.column_dimensions["A"].width >= 8
     os.remove(path)
 
 
@@ -85,44 +86,53 @@ def test_excel_save_dialog(qapp, monkeypatch):
     r2 = g.export_excel(save_dialog=True, open_file=False)
     assert r2 and os.path.exists(r2) and r2.endswith("dialog_test.xlsx")
     os.remove(r2)
-
     monkeypatch.setattr(
         "PySide6.QtWidgets.QFileDialog.getSaveFileName",
         staticmethod(lambda *a, **k: ("", "")))
     assert g.export_excel(save_dialog=True, open_file=False) is None
 
 
-def test_excel_menu_action_and_signal(qapp):
-    m = HeaderContextMenu(0, "Codigo", ["A", "B", "C"])
-    assert m._act_export.isEnabled()
-    assert m._act_export.text() == "Exportar a Excel..."
-    emitted = []
-    m.exportExcelRequested.connect(lambda: emitted.append(True))
-    m._act_export.trigger()
-    assert emitted == [True]
+def test_excel_menu_actions_trigger_dialog_export(qapp, monkeypatch):
+    g = _grid()
+    target = os.path.join(TMP, "menu_export.xlsx")
+    monkeypatch.setattr(
+        "PySide6.QtWidgets.QFileDialog.getSaveFileName",
+        staticmethod(lambda *a, **k: (target, "xlsx")))
+    monkeypatch.setattr("haeppycomplements.powergrid.features.excel_export.open_excel_file",
+                        lambda p: None)
+    menu = g.build_column_menu(0)
+    assert menu.act_export.text() == "Exportar a Excel" and menu.act_export.isEnabled()
+    menu.act_export.trigger()
+    assert os.path.exists(target)
+    os.remove(target)
+    opt = [a for a in g.build_options_menu().actions() if a.text() == "Exportar tabla a Excel"][0]
+    opt.trigger()
+    assert os.path.exists(target)
+    os.remove(target)
 
-    # La senal del popup llega a export_excel con dialogo.
-    g2 = setup_table(columns=[ColumnDef("A", type="text")], data=[["x"], ["y"]],
-                     filters=True)
-    captured = []
-    orig_exec = HeaderContextMenu.exec
-    HeaderContextMenu.exec = lambda self, *a, **k: captured.append(self)
-    orig_idx = g2._header.logicalIndexAt
-    g2._header.logicalIndexAt = lambda p: 0
-    try:
-        g2._header._show_context_menu(QPoint(5, 5))
-    finally:
-        HeaderContextMenu.exec = orig_exec
-        g2._header.logicalIndexAt = orig_idx
 
-    from PySide6.QtWidgets import QFileDialog
-    conn = captured[-1]
-    orig_get = QFileDialog.getSaveFileName
-    QFileDialog.getSaveFileName = staticmethod(
-        lambda *a, **k: (os.path.join(TMP, "menu_export.xlsx"), "xlsx"))
-    try:
-        conn.exportExcelRequested.emit()
-    finally:
-        QFileDialog.getSaveFileName = orig_get
-    assert os.path.exists(os.path.join(TMP, "menu_export.xlsx"))
-    os.remove(os.path.join(TMP, "menu_export.xlsx"))
+def test_excel_date_format_conversion():
+    assert _qt_date_format_to_excel("dd/MM/yyyy") == "DD/MM/YYYY"
+    assert _qt_date_format_to_excel("yyyy-MM-dd") == "YYYY-MM-DD"
+    assert _qt_date_format_to_excel("dd/MM/yyyy HH:mm") == "DD/MM/YYYY HH:mm"
+    assert _qt_date_format_to_excel("dd/MM/yyyy h:mm a") == "DD/MM/YYYY h:mm AM/PM"
+    assert _qt_date_format_to_excel("HH:mm:ss") == "HH:mm:ss"
+
+
+def test_copy_table_tsv(qapp):
+    g = _grid()
+    g.set_column_visible("hid", False)
+    g.set_filter("val", "ge", "20")
+    g.sort_by("code", "asc")
+    g.copy_table()
+    lines = QGuiApplication.clipboard().text().split("\n")
+    assert lines[0] == "Codigo\tValor\tFecha\tHora\tSel"
+    assert lines[1] == "B\t$20,00\t02/01/2025\t02/01/2025 12:00 a. m.\tVerdadero"
+    assert lines[2] == "C\t$30,00\t03/01/2025\t03/01/2025 3:05 p. m.\tVerdadero"
+    assert len(lines) == 3
+    g.copy_table(only_visible=False)
+    all_lines = QGuiApplication.clipboard().text().split("\n")
+    assert len(all_lines) == 4 and all_lines[1].startswith("C\t")      # source order
+    g.move_column("sel", 0)
+    g.copy_table()
+    assert QGuiApplication.clipboard().text().split("\n")[0].startswith("Sel\t")

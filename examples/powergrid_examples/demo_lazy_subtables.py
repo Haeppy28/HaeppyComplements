@@ -27,7 +27,7 @@ from PySide6.QtWidgets import (
 )
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src"))
-from haeppycomplements.powergrid import setup_table
+from haeppycomplements.powergrid import PowerGrid
 from haeppycomplements.powergrid.core.column_def import ColumnDef
 
 
@@ -61,23 +61,25 @@ DOC_EMPLOYEES, EMPLOYEE_CONCEPTS = _build_db()
 # Columnas
 # ============================================================================
 HEADERS = [
-    ColumnDef("Codigo",  type="text",   width=90,  is_key=True, summary= "count"),  # clave del padre
-    ColumnDef("Fecha",   type="date",   width=90,  format="dd/MM/yyyy"),
-    ColumnDef("Cliente", type="text",   width=160),
-    ColumnDef("Total",   type="number", width=110, format="#,##0.00", summary="sum"),
+    ColumnDef("codigo", "Codigo", width=90, is_key=True, summary="count"),
+    ColumnDef("fecha", "Fecha", type="date", width=90, format="dd/MM/yyyy"),
+    ColumnDef("cliente", "Cliente", width=160),
+    ColumnDef("total", "Total", type="number", width=110, format="#,##0.00", summary="sum"),
 ]
 
 SUB_EMPLOYEES_HEADERS = [
-    ColumnDef("Codigo Empleado", type="text",   width=110, is_key=True),  # clave nivel 2
-    ColumnDef("Nombre",          type="text",   width=200),
-    ColumnDef("Neto a pagar",    type="number", width=130, format="#,##0.00", summary="sum"),
+    ColumnDef("codigo", "Codigo Empleado", width=110, is_key=True),
+    ColumnDef("nombre", "Nombre", width=200),
+    ColumnDef("neto", "Neto a pagar", type="number", width=130, format="#,##0.00",
+              summary="sum"),
 ]
 
 SUB_CONCEPTS_HEADERS = [
-    ColumnDef("Concepto", type="text",   width=180),
-    ColumnDef("Valor",    type="number", width=130, format="#,##0.00", summary="sum"),
-    ColumnDef("Tipo",     type="text",   width=100),
+    ColumnDef("concepto", "Concepto", width=180),
+    ColumnDef("valor", "Valor", type="number", width=130, format="#,##0.00", summary="sum"),
+    ColumnDef("tipo", "Tipo", width=100),
 ]
+
 
 class LazyDemoWindow(QMainWindow):
     def __init__(self):
@@ -107,23 +109,13 @@ class LazyDemoWindow(QMainWindow):
         self.queries = 0
         self.status = QLabel("Consultas a la DB: 20 documentos | SubTablas: sin consultar")
 
-        self.grid = setup_table(
-            columns=HEADERS,
-            data=data,
-            filters=True,
-            filter_visible=True,
-            summaries=["sum", "count"],
-            stretch_last_section=False,
-            header_height=12,
-            row_height= 28,
-            filter_row_height=28
-        )
+        self.grid = PowerGrid(HEADERS, data, summary=True, row_height=28)
 
         # --- Nivel 1: Documentos -> Empleados (LAZY asincrono por senal) ---
         self.grid.set_subtable_data(
             None, None,
             title="Detalle de empleados documento - {KEY}")  # solo encabezados
-        self.grid.set_subtable_config(columns=SUB_EMPLOYEES_HEADERS,summaries=["sum", "count"], summaries_position="bottom")
+        self.grid.set_subtable_config(SUB_EMPLOYEES_HEADERS, summary=True)
         self.grid.set_expandable(True)
         self.grid.subtableKeyRequested.connect(self._on_employees_requested)
 

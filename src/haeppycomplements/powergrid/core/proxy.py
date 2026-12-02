@@ -1,274 +1,295 @@
-"""FilterProxyModel - Motor de filtros avanzados."""
+"""FilterProxyModel: filtering and sorting of the grid, driven by caches.
 
-import datetime
+``QSortFilterProxyModel`` calls back into Python for every row (once per row
+for ``filterAcceptsRow`` and ``O(n log n)`` times for ``lessThan``), which is
+too slow for tens of thousands of rows.  This proxy is a small flat
+``QAbstractProxyModel`` that computes the visible/sorted list of source rows
+with list comprehensions over the model's per-column caches and then swaps it
+in with a single ``layoutChanged`` (persistent indexes, i.e. the current row
+and the selection, are remapped).
 
-from PySide6.QtCore import QModelIndex, QSortFilterProxyModel, Qt
+Sorting is stable and empty values always go last, in both directions.
+"""
 
+from typing import Dict, Iterable, List, Optional, Set
 
-def _qt_fmt_to_strptime(fmt):
-    """Convierte un formato Qt (ej: dd/MM/yyyy) a strptime (ej: %d/%m/%Y)."""
-    if not fmt:
-        return None
-    mapping = [
-        ("dddd", "%A"), ("dd", "%d"), ("yyyy", "%Y"), ("yy", "%y"),
-        ("MMMM", "%B"), ("MMM", "%b"), ("MM", "%m"),
-        ("HH", "%H"), ("mm", "%M"), ("ss", "%S"),
-    ]
-    out = fmt
-    for qt, st in mapping:
-        out = out.replace(qt, st)
-    return out if "%" in out else None
+from PySide6.QtCore import (
+    QAbstractProxyModel, QModelIndex, QTimer, Qt, Signal,
+)
 
-
-def _try_parse_date(value, qt_fmt=None):
-    """Devuelve un datetime.date si value es una fecha (objeto o string).
-
-    Acepta datetime.date, datetime.datetime o strings en el formato del
-    ColumnDef (dd/MM/yyyy) o en formatos comunes (ISO, con - o /, etc.).
-    """
-    if value is None:
-        return None
-    if isinstance(value, datetime.datetime):
-        return value.date()
-    if isinstance(value, datetime.date):
-        return value
-    s = str(value).strip()
-    if not s:
-        return None
-    formats = []
-    st = _qt_fmt_to_strptime(qt_fmt)
-    if st:
-        formats.append(st)
-    formats += [
-        "%d/%m/%Y", "%d-%m-%Y", "%Y-%m-%d", "%Y/%m/%d",
-        "%d/%m/%y", "%d-%m-%y", "%m/%d/%Y", "%d.%m.%Y",
-        "%Y%m%d", "%Y-%m-%d %H:%M:%S", "%d/%m/%Y %H:%M:%S",
-    ]
-    for f in formats:
-        try:
-            return datetime.datetime.strptime(s, f).date()
-        except ValueError:
-            continue
-    return None
+from .filters import CompiledFilter, compile_filter
 
 
-class FilterProxyModel(QSortFilterProxyModel):
-    """Proxy que aplica filtros:
-    1. Rapidos (texto + operador)
-    2. Contextuales (valores exactos)
-    3. Avanzados (>, <, >=, <=, between, contains, not contains, =, !=)
-    """
+class FilterProxyModel(QAbstractProxyModel):
+    """Flat proxy with typed text filters, value filters and cached sorting."""
+
+    refreshed = Signal()   # emitted after the visible rows were recomputed
 
     def __init__(self, parent=None):
         super().__init__(parent)
-        self._text_filters = {}    # col -> (operador, texto)
-        self._value_filters = {}   # col -> set valores permitidos
-        self._checkbox_filters = {}  # col -> True (solo marcadas) / False (solo desmarcadas)
-        self._multi_separator = ";"  # separador para multiples criterios OR
-        self._ignore_col = None    # columna cuyo filtro se ignora al evaluar (dropdown)
-        self.setFilterCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
+        self._rows: List[int] = []
+        self._inverse: Optional[Dict[int, int]] = None
+        self._text_filters: Dict[int, CompiledFilter] = {}
+        self._value_filters: Dict[int, Set[str]] = {}
+        self._checkbox_filters: Dict[int, bool] = {}
+        self._sort_col = -1
+        self._sort_order = Qt.SortOrder.AscendingOrder
+        self._refresh_pending = False
 
-    def set_multi_separator(self, sep):
-        self._multi_separator = sep
+    # ------------------------------------------------------------------
+    # Source model wiring
+    # ------------------------------------------------------------------
+    def setSourceModel(self, model):
+        old = self.sourceModel()
+        if old is not None:
+            try:
+                old.modelReset.disconnect(self._on_source_reset)
+                old.dataChanged.disconnect(self._on_source_data_changed)
+            except (RuntimeError, TypeError):
+                pass
+        self.beginResetModel()
+        super().setSourceModel(model)
+        if model is not None:
+            model.modelReset.connect(self._on_source_reset)
+            model.dataChanged.connect(self._on_source_data_changed)
+        self._rows = self._compute_rows()
+        self._inverse = None
+        self.endResetModel()
+        self.refreshed.emit()
 
-    def set_text_filter(self, col, operator, text):
-        """Configura filtro por texto con operador."""
-        if text:
-            self._text_filters[col] = (operator, text)
+    def _on_source_reset(self):
+        self.beginResetModel()
+        self._rows = self._compute_rows()
+        self._inverse = None
+        self.endResetModel()
+        self.refreshed.emit()
+
+    def _on_source_data_changed(self, top_left, bottom_right, roles=None):
+        first, last = top_left.row(), bottom_right.row()
+        c0, c1 = top_left.column(), bottom_right.column()
+        if last - first > 50:
+            if self._rows:
+                self.dataChanged.emit(self.index(0, c0), self.index(len(self._rows) - 1, c1))
+        else:
+            inverse = self._inverse_map()
+            for src in range(first, last + 1):
+                prow = inverse.get(src)
+                if prow is not None:
+                    self.dataChanged.emit(self.index(prow, c0), self.index(prow, c1))
+        affected = set(range(c0, c1 + 1))
+        involved = (set(self._text_filters) | set(self._value_filters)
+                    | set(self._checkbox_filters))
+        if self._sort_col >= 0:
+            involved.add(self._sort_col)
+        if affected & involved and not self._refresh_pending:
+            self._refresh_pending = True
+            QTimer.singleShot(0, self._deferred_refresh)
+        else:
+            self.refreshed.emit()
+
+    def _deferred_refresh(self):
+        self._refresh_pending = False
+        self.refresh()
+
+    # ------------------------------------------------------------------
+    # QAbstractProxyModel interface
+    # ------------------------------------------------------------------
+    def index(self, row, column, parent=QModelIndex()):
+        if parent.isValid() or not (0 <= row < len(self._rows)):
+            return QModelIndex()
+        model = self.sourceModel()
+        if model is None or not (0 <= column < model.columnCount()):
+            return QModelIndex()
+        return self.createIndex(row, column)
+
+    def parent(self, index):
+        return QModelIndex()
+
+    def rowCount(self, parent=QModelIndex()):
+        return 0 if parent.isValid() else len(self._rows)
+
+    def columnCount(self, parent=QModelIndex()):
+        model = self.sourceModel()
+        return 0 if parent.isValid() or model is None else model.columnCount()
+
+    def mapToSource(self, proxy_index):
+        model = self.sourceModel()
+        if not proxy_index.isValid() or model is None:
+            return QModelIndex()
+        row = proxy_index.row()
+        if not 0 <= row < len(self._rows):
+            return QModelIndex()
+        return model.index(self._rows[row], proxy_index.column())
+
+    def mapFromSource(self, source_index):
+        if not source_index.isValid():
+            return QModelIndex()
+        prow = self._inverse_map().get(source_index.row())
+        if prow is None:
+            return QModelIndex()
+        return self.createIndex(prow, source_index.column())
+
+    def data(self, index, role=Qt.ItemDataRole.DisplayRole):
+        model = self.sourceModel()
+        if model is None or not index.isValid():
+            return None
+        return model.data(model.index(self._rows[index.row()], index.column()), role)
+
+    def _inverse_map(self) -> Dict[int, int]:
+        if self._inverse is None:
+            self._inverse = {src: i for i, src in enumerate(self._rows)}
+        return self._inverse
+
+    # ------------------------------------------------------------------
+    # Public helpers
+    # ------------------------------------------------------------------
+    def source_rows(self) -> List[int]:
+        """Visible source rows in display order."""
+        return list(self._rows)
+
+    def source_row(self, proxy_row: int) -> int:
+        return self._rows[proxy_row] if 0 <= proxy_row < len(self._rows) else -1
+
+    def proxy_row(self, source_row: int) -> int:
+        return self._inverse_map().get(source_row, -1)
+
+    # -- filters ---------------------------------------------------------
+    def set_text_filter(self, col: int, operator: str, text: str) -> CompiledFilter:
+        """Set the typed text filter of ``col`` and refresh.
+
+        Returns the compiled filter (check ``.invalid`` for a bad ``between``).
+        """
+        model = self.sourceModel()
+        cdef = model.get_column(col) if model is not None else None
+        compiled = compile_filter(operator, text, cdef.type if cdef else "text")
+        if compiled.active:
+            self._text_filters[col] = compiled
         else:
             self._text_filters.pop(col, None)
-        self.invalidateFilter()
+        self.refresh()
+        return compiled
 
-    def set_value_filter(self, col, values):
-        """Configura el filtro contextual de valores de una columna.
+    def get_text_filter(self, col: int) -> Optional[CompiledFilter]:
+        return self._text_filters.get(col)
 
-        Args:
-            col: columna.
-            values: iterable con los valores permitidos. None elimina el filtro;
-                un conjunto vacio deja pasar cero filas (filtrar todo).
-        """
+    def set_value_filter(self, col: int, values: Optional[Iterable[str]]):
+        """Allowed display values of ``col`` (None removes the filter)."""
         if values is None:
             self._value_filters.pop(col, None)
         else:
             self._value_filters[col] = set(values)
-        self.invalidateFilter()
+        self.refresh()
 
-    def set_checkbox_filter(self, col, state):
-        """Filtra por estado de checkbox de una columna type="checkbox".
+    def get_value_filter(self, col: int) -> Optional[Set[str]]:
+        return self._value_filters.get(col)
 
-        Args:
-            state: None -> todas, True -> solo marcadas, False -> solo desmarcadas.
-        """
+    def set_checkbox_filter(self, col: int, state: Optional[bool]):
+        """None -> all rows, True -> only marked, False -> only unmarked."""
         if state is None:
             self._checkbox_filters.pop(col, None)
         else:
             self._checkbox_filters[col] = bool(state)
-        self.invalidateFilter()
+        self.refresh()
+
+    def get_checkbox_filter(self, col: int) -> Optional[bool]:
+        return self._checkbox_filters.get(col)
 
     def clear_all_filters(self):
         self._text_filters.clear()
         self._value_filters.clear()
         self._checkbox_filters.clear()
-        self.invalidateFilter()
+        self.refresh()
 
-    def has_active_filters(self):
-        return bool(self._text_filters or self._value_filters)
+    def clear_column_filters(self, col: int):
+        self._text_filters.pop(col, None)
+        self._value_filters.pop(col, None)
+        self._checkbox_filters.pop(col, None)
+        self.refresh()
 
-    def get_value_filter(self, col):
-        """Valores permitidos actuales del filtro contextual de `col` (None si no hay)."""
-        return self._value_filters.get(col)
+    def has_active_filters(self) -> bool:
+        return bool(self._text_filters or self._value_filters or self._checkbox_filters)
 
-    def visible_source_rows(self, ignore_col=None):
-        """Devuelve las filas fuente que pasan los filtros actuales.
+    def column_has_filter(self, col: int) -> bool:
+        return (col in self._text_filters or col in self._value_filters
+                or col in self._checkbox_filters)
 
-        Con ``ignore_col=col`` se omiten los filtros de esa columna (texto,
-        valores y checkbox): útil para calcular los valores disponibles del
-        dropdown de una columna (comportamiento tipo Excel).
+    # -- sorting -----------------------------------------------------------
+    def sort(self, column, order=Qt.SortOrder.AscendingOrder):
+        """Sort by ``column`` (-1 restores the source order)."""
+        self._sort_col = column if column is not None and column >= 0 else -1
+        self._sort_order = order
+        self.refresh()
 
-        Returns:
-            Lista de índices de fila del modelo fuente.
+    def sortColumn(self) -> int:
+        return self._sort_col
+
+    def sortOrder(self):
+        return self._sort_order
+
+    # ------------------------------------------------------------------
+    # Computation
+    # ------------------------------------------------------------------
+    def visible_source_rows(self, ignore_col: Optional[int] = None) -> List[int]:
+        """Rows passing every filter (``ignore_col`` filters are skipped).
+
+        Used by the value-filter popup to list the values still available,
+        as Excel does.  The result is in source order (not sorted).
         """
+        return self._filtered_rows(ignore_col)
+
+    def _filtered_rows(self, ignore_col: Optional[int] = None) -> List[int]:
         model = self.sourceModel()
         if model is None:
             return []
-        self._ignore_col = ignore_col
-        try:
-            return [r for r in range(model.rowCount())
-                    if self.filterAcceptsRow(r, QModelIndex())]
-        finally:
-            self._ignore_col = None
-
-    def filterAcceptsRow(self, source_row, source_parent):
-        model = self.sourceModel()
-
-        # 1. Filtro rapido (texto + operador)
-        for col, (operator, search_text) in self._text_filters.items():
-            if col == self._ignore_col:
+        rows: Optional[List[int]] = None
+        n = model.rowCount()
+        for col, compiled in self._text_filters.items():
+            if col == ignore_col:
                 continue
-            idx = model.index(source_row, col, source_parent)
-            raw = model.get_raw_value(source_row, col) if hasattr(model, 'get_raw_value') else idx.data(Qt.ItemDataRole.DisplayRole)
-            display = str(idx.data(Qt.ItemDataRole.DisplayRole))
-
-            col_def = model.get_column(col) if hasattr(model, "get_column") else None
-            is_date = col_def is not None and col_def.type == "date"
-
-            # Obtener valor numerico si aplica
-            num_val = None
-            try:
-                num_val = float(str(raw).replace(",", ""))
-            except (ValueError, TypeError):
-                pass
-
-            # Para columnas de fecha: valor comparable como datetime.date
-            date_val = None
-            if is_date:
-                date_val = _try_parse_date(raw, getattr(col_def, "format", None))
-
-            if not self._eval_filter(operator, search_text, display, num_val, date_val, is_date):
-                return False
-
-        # 2. Filtro contextual (valores exactos)
-        for col, allowed_values in self._value_filters.items():
-            if col == self._ignore_col:
+            match = compiled.matcher(model.cache(col))
+            rows = [r for r in (range(n) if rows is None else rows) if match(r)]
+        for col, allowed in self._value_filters.items():
+            if col == ignore_col:
                 continue
-            idx = model.index(source_row, col, source_parent)
-            val = str(idx.data(Qt.ItemDataRole.DisplayRole))
-            if val not in allowed_values:
-                return False
-
-        # 3. Filtro de checkbox (columnas type="checkbox")
+            display = model.cache(col).display
+            rows = [r for r in (range(n) if rows is None else rows)
+                    if display[r] in allowed]
         for col, state in self._checkbox_filters.items():
-            if col == self._ignore_col:
+            if col == ignore_col:
                 continue
-            idx = model.index(source_row, col, source_parent)
-            st = idx.data(Qt.ItemDataRole.CheckStateRole)
-            checked = (st == Qt.CheckState.Checked)
-            if state is True and not checked:
-                return False
-            if state is False and checked:
-                return False
+            marks = model.cache(col).sort
+            want = 1 if state else 0
+            rows = [r for r in (range(n) if rows is None else rows) if marks[r] == want]
+        return list(range(n)) if rows is None else rows
 
-        return True
+    def _compute_rows(self) -> List[int]:
+        rows = self._filtered_rows()
+        model = self.sourceModel()
+        if model is None or self._sort_col < 0 or self._sort_col >= model.columnCount():
+            return rows
+        keys = model.cache(self._sort_col).sort
+        present = [r for r in rows if keys[r] is not None]
+        empty = [r for r in rows if keys[r] is None]
+        # list.sort with reverse=True keeps equal keys in their original order.
+        present.sort(key=keys.__getitem__,
+                     reverse=self._sort_order == Qt.SortOrder.DescendingOrder)
+        return present + empty
 
-    def _eval_filter(self, operator, filter_val, display, num_val,
-                    date_val=None, is_date=False):
-        """Evalua un filtro con operador.
-
-        Para columnas de fecha (is_date=True) las comparaciones >, <, >=, <=,
-        between, = y != se resuelven sobre datetime.date, de modo que el
-        usuario puede filtrar escribiendo la fecha (dd/MM/yyyy o ISO).
-        """
-        fv_lower = filter_val.lower()
-
-        if operator == "contains":
-            # Multiples criterios OR separados por ;
-            if self._multi_separator in filter_val:
-                parts = [p.strip().lower() for p in filter_val.split(self._multi_separator) if p.strip()]
-                return any(p in display.lower() for p in parts)
-            return fv_lower in display.lower()
-
-        elif operator == "not contains":
-            return fv_lower not in display.lower()
-
-        elif operator == "=":
-            if is_date:
-                fv = _try_parse_date(filter_val)
-                if date_val is not None and fv is not None:
-                    return date_val == fv
-            return display.lower() == fv_lower
-
-        elif operator == "!=":
-            if is_date:
-                fv = _try_parse_date(filter_val)
-                if date_val is not None and fv is not None:
-                    return date_val != fv
-            return display.lower() != fv_lower
-
-        elif operator in (">", "<", ">=", "<="):
-            if is_date:
-                if date_val is None:
-                    return False
-                fv_date = _try_parse_date(filter_val)
-                if fv_date is None:
-                    return False
-                if operator == ">":
-                    return date_val > fv_date
-                elif operator == "<":
-                    return date_val < fv_date
-                elif operator == ">=":
-                    return date_val >= fv_date
-                elif operator == "<=":
-                    return date_val <= fv_date
-            if num_val is None:
-                return False
-            try:
-                fv_num = float(filter_val)
-            except ValueError:
-                return False
-            if operator == ">":
-                return num_val > fv_num
-            elif operator == "<":
-                return num_val < fv_num
-            elif operator == ">=":
-                return num_val >= fv_num
-            elif operator == "<=":
-                return num_val <= fv_num
-
-        elif operator == "between":
-            parts = filter_val.split(",")
-            if len(parts) == 2:
-                if is_date:
-                    if date_val is None:
-                        return False
-                    lo = _try_parse_date(parts[0].strip())
-                    hi = _try_parse_date(parts[1].strip())
-                    if lo is not None and hi is not None:
-                        return lo <= date_val <= hi
-                    return False
-                if num_val is not None:
-                    try:
-                        return float(parts[0]) <= num_val <= float(parts[1])
-                    except ValueError:
-                        return False
-
-        return True
+    def refresh(self):
+        """Recompute the visible rows and swap them in keeping the selection."""
+        new_rows = self._compute_rows()
+        if new_rows != self._rows:
+            self.layoutAboutToBeChanged.emit()
+            old_persistent = self.persistentIndexList()
+            old_pairs = [(self._rows[i.row()], i.column()) for i in old_persistent]
+            self._rows = new_rows
+            self._inverse = None
+            if old_persistent:
+                inverse = self._inverse_map()
+                new_persistent = [
+                    self.createIndex(inverse[src], col) if src in inverse else QModelIndex()
+                    for src, col in old_pairs
+                ]
+                self.changePersistentIndexList(old_persistent, new_persistent)
+            self.layoutChanged.emit()
+        self.refreshed.emit()

@@ -1,7 +1,7 @@
 """
 Demo completa sobre el funcionamiento de PowerGrid
 Muestra todas las funcionalidades de PowerGrid, incluyendo:
-- Personalización de estilos mediante QSS
+- Temas claro y oscuro, y tokens de color personalizados
 - Lazy loading de datos
 - Subvistas (subviews) para mostrar información adicional
 - Columnas con diferentes tipos de datos (texto, numérico, booleano, fecha, etc.)
@@ -19,64 +19,56 @@ from PySide6.QtWidgets import (
 
 from PySide6.QtGui import QAction, QActionGroup, QKeySequence
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src"))
-from haeppycomplements.powergrid import setup_table
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "src"))
+from haeppycomplements.powergrid import PowerGrid
 from haeppycomplements.powergrid.core.column_def import ColumnDef
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 DB_PATH = os.path.join(BASE, "example_db_sql", "nomina.db")
-import haeppycomplements.powergrid as _hpg
-STYLES_DIR = os.path.join(os.path.dirname(_hpg.__file__), "styles")
 
 
 # ============================================================================
 # Columnas
 # ============================================================================
 HEADERS = [
-    ColumnDef("doc_key",   type="text",   width=105, is_key=True, summary="count"),
-    ColumnDef("FECHA",     type="date",   width=95,  format="dd/MM/yyyy", filter_operator=">="),
-    ColumnDef("NMTIPO",    type="text",   width=70),
-    ColumnDef("NMNUMERO",  type="number", width=85),
-    ColumnDef("DEVENGOS",  type="number", width=110, format="#,##0.00", summary="sum"),
-    ColumnDef("DEDUCCIONES", type="number", width=110, format="#,##0.00", summary="sum"),
-    ColumnDef("NETO A PAGAR", type="number", width=115, format="#,##0.00", summary="sum"),
-    ColumnDef("Sel",         type="checkbox", width=60),
+    ColumnDef("doc_key", "doc_key", width=105, is_key=True, summary="count"),
+    ColumnDef("fecha", "FECHA", type="date", width=95, format="dd/MM/yyyy", filter_operator=">="),
+    ColumnDef("nmtipo", "NMTIPO", width=70),
+    ColumnDef("nmnumero", "NMNUMERO", type="number", width=85, format="0"),
+    ColumnDef("devengos", "DEVENGOS", type="number", width=110, format="#,##0.00", summary="sum"),
+    ColumnDef("deducciones", "DEDUCCIONES", type="number", width=110, format="#,##0.00",
+              summary="sum"),
+    ColumnDef("neto", "NETO A PAGAR", type="number", width=115, format="#,##0.00",
+              summary="sum"),
+    ColumnDef("sel", "Sel", type="checkbox", width=60),
 ]
 
 EMP_HEADERS = [
-    ColumnDef("CEDULA",    type="text",   width=100, is_key=True, summary="count"),
-    ColumnDef("NOMBRE",    type="text",   width=300),
-    ColumnDef("DEVENGO",   type="number", width=110, format="#,##0.00", summary="sum"),
-    ColumnDef("DEDUCCION", type="number", width=110, format="#,##0.00", summary="sum"),
-    ColumnDef("NETO",      type="number", width=110, format="#,##0.00", summary="sum"),
-    ColumnDef("CONCEPTOS", type="number", width=95, summary="sum"),
+    ColumnDef("cedula", "CEDULA", width=100, is_key=True, summary="count"),
+    ColumnDef("nombre", "NOMBRE", width=300),
+    ColumnDef("devengo", "DEVENGO", type="number", width=110, format="#,##0.00", summary="sum"),
+    ColumnDef("deduccion", "DEDUCCION", type="number", width=110, format="#,##0.00",
+              summary="sum"),
+    ColumnDef("neto", "NETO", type="number", width=110, format="#,##0.00", summary="sum"),
+    ColumnDef("conceptos", "CONCEPTOS", type="number", width=95, format="0", summary="sum"),
 ]
 
 CONCEPT_HEADERS = [
-    ColumnDef("CPTO",       type="text",   width=60),
-    ColumnDef("NOMBRECPTO", type="text",   width=240),
-    ColumnDef("FECHA",      type="date",   width=90, format="dd/MM/yyyy"),
-    ColumnDef("DEVENGO",    type="number", width=100, format="#,##0.00", summary="sum"),
-    ColumnDef("DEDUCCION",  type="number", width=100, format="#,##0.00", summary="sum"),
-    ColumnDef("VALOR",      type="number", width=100, format="#,##0.00", summary="sum"),
-    ColumnDef("TPCPTO",     type="text",   width=60),
-    ColumnDef("GRUPO",      type="text",   width=65),
-    ColumnDef("NOMBRECARG", type="text",   width=220),
-    ColumnDef("NOMBRECCO",  type="text",   width=180),
-    ColumnDef("NOMBREZONA", type="text",   width=120),
+    ColumnDef("cpto", "CPTO", width=60),
+    ColumnDef("nombrecpto", "NOMBRECPTO", width=240),
+    ColumnDef("fecha", "FECHA", type="date", width=90, format="dd/MM/yyyy"),
+    ColumnDef("devengo", "DEVENGO", type="number", width=100, format="#,##0.00", summary="sum"),
+    ColumnDef("deduccion", "DEDUCCION", type="number", width=100, format="#,##0.00",
+              summary="sum"),
+    ColumnDef("valor", "VALOR", type="number", width=100, format="#,##0.00", summary="sum"),
+    ColumnDef("tpcpto", "TPCPTO", width=60),
+    ColumnDef("grupo", "GRUPO", width=65),
+    ColumnDef("nombrecarg", "NOMBRECARG", width=220),
+    ColumnDef("nombrecco", "NOMBRECCO", width=180),
+    ColumnDef("nombrezona", "NOMBREZONA", width=120),
 ]
 
-# ============================================================================
-# Iconos del menu del encabezado (parametrizables, sin tocar la libreria)
-# ============================================================================
-MENU_ICON_CONFIG = {
-    "asc":     {"normal": "sort_up.svg",   "checked": "check.svg"},
-    "desc":    {"normal": "sort_down.svg", "checked": "check.svg"},
-    "clear":   {"normal": "sort_clear.svg"},
-    "copy":    {"normal": ("clipboard.svg", "#3b82f6")},
-    "filters": {"normal": "filter_funnel.svg", "checked": "not_filter_funnel.svg"},
-    "export":  {"normal": "excel.svg"},
-}
+THEMES = (("Claro", "light"), ("Oscuro", "dark"))
 
 
 # ============================================================================
@@ -131,7 +123,7 @@ class MainFullDemoWindow(QMainWindow):
                     QMessageBox.critical(
                         self, "Base no encontrada",
                         "No existe nomina.db.\nEjecuta primero:\n"
-                        "python ejemplos/example_db_sql/build_db.py",
+                        "python example_db_sql/build_db.py",
                     )
                     sys.exit(1)
 
@@ -152,24 +144,12 @@ class MainFullDemoWindow(QMainWindow):
         # Tablas - PowerGrid
         # --- Tabla principal: documentos (carga inicial: SOLO 428 filas) ---
         docs = self._fetch_docs()
-        self.grid = setup_table(
-            columns=HEADERS,
-            data=docs,
-            filters=True,
-            filter_visible=True,
-            summaries=["sum", "count"],
-            editable=False,
-            row_height=22,
-            filter_row_height=26,
-            stretch_last_section=False,
-        )
-        # Iconos del menu del encabezado parametrizables.
-        self.grid.set_menu_icons(MENU_ICON_CONFIG)
+        self.grid = PowerGrid(HEADERS, docs, summary=True, row_height=26)
 
         # Nivel 1 -> Empleados (lazy sincrono: SQL por doc_key)
         self.grid.set_subtable_config(
-            columns=EMP_HEADERS,
-            summaries=["sum", "count"],
+            EMP_HEADERS,
+            summary=True,
             title="Detalle de empleados - documento {doc_key}",
         )
         self.grid.set_expandable(True)
@@ -178,8 +158,8 @@ class MainFullDemoWindow(QMainWindow):
         # Nivel 2 -> Conceptos (lazy sincrono: SQL por doc_key + CEDULA)
         emp_grid = self.grid.sub_grid()
         emp_grid.set_subtable_config(
-            columns=CONCEPT_HEADERS,
-            summaries=["sum", "count"],
+            CONCEPT_HEADERS,
+            summary=True,
             title="Conceptos liquidados para el empleado {CEDULA} - {NOMBRE}",
         )
         emp_grid.set_expandable(True)
@@ -230,7 +210,7 @@ class MainFullDemoWindow(QMainWindow):
 
         self.ma_filterrow = QAction("&Fila de filtros", self)
         self.ma_filterrow.setCheckable(True)
-        self.ma_filterrow.setChecked(self.grid.is_filter_visible())
+        self.ma_filterrow.setChecked(self.grid.filters_visible())
         self.ma_filterrow.triggered.connect(self._toggle_filter_row)
 
         self.ma_detallegrid = QAction("&Permitir extender detalle", self)
@@ -260,11 +240,7 @@ class MainFullDemoWindow(QMainWindow):
         grp_style = QActionGroup(self)
         grp_style.setExclusive(True)
 
-        for nombre, clave in (("Gris moderno", "modern_gray"),
-                              ("Azul moderno", "modern_blue"),
-                              ("Teal moderno", "modern_teal"),
-                              ("Azul oscuro", "dark_blue"),
-                              ("Azul violaceo", "violaceo_blue")):
+        for nombre, clave in THEMES:
             act = QAction(f"&{nombre}", self)
             act.setCheckable(True)
             self._style_actions[clave] = act
@@ -272,20 +248,8 @@ class MainFullDemoWindow(QMainWindow):
                 lambda _checked=False, k=clave: self._apply_style(k))
             grp_style.addAction(act)
             m_style.addAction(act)
-   
-        """
-        for nombre in ("teal_green_style", "violaceo_blue_style"):
-            act = QAction(f"&{nombre}", self)
-            act.setCheckable(True)
-            self._style_actions[nombre] = act
-            act.triggered.connect(
-                lambda _checked=False, n=nombre: self._apply_style_file(n))
-            grp_style.addAction(act)
-            m_style.addAction(act)
-        """
-
-        # El preset "moderno" (default_style.qss) es el que se carga por defecto.
-        self._style_actions["modern_gray"].setChecked(True)
+        self._style_actions["light"].setChecked(True)
+        self._style_name = "light"
 
         # --------------------- Menú Ayuda ---------------------
         m_ayuda = QMenu("&Ayuda")
@@ -313,7 +277,7 @@ class MainFullDemoWindow(QMainWindow):
     def _reload_data(self):
         """Recarga los documentos desde la base (lazy loading en vivo)."""
         rows = self._fetch_docs()
-        self.grid.load_data(rows)
+        self.grid.set_rows(rows)
         self.grid.clear_filters()
         self._update_status()
         self.statusBar().showMessage(
@@ -325,8 +289,8 @@ class MainFullDemoWindow(QMainWindow):
         self.statusBar().showMessage("Filtros eliminados", 2500)
 
     def _add_row(self):
-        """Nueva fila: appendRow(None) rellena fecha de hoy, 0.00 y False."""
-        self.grid.add_row()
+        """Nueva fila con valores iniciales."""
+        self.grid.add_row(["NUEVO", "", "", None, 0.0, 0.0, 0.0, False])
         self._update_status()
         self.statusBar().showMessage("Fila agregada al final", 2500)
 
@@ -339,11 +303,11 @@ class MainFullDemoWindow(QMainWindow):
             self.statusBar().showMessage("Seleccione una fila para eliminar", 2500)
 
     def _toggle_filter_row(self):
-        self.grid.toggle_filters()
-        self.ma_filterrow.setChecked(self.grid.is_filter_visible())
+        self.grid.set_filters_visible(not self.grid.filters_visible())
+        self.ma_filterrow.setChecked(self.grid.filters_visible())
         self._update_status()
         self.statusBar().showMessage(
-            f"Fila de filtros {'visible' if self.grid.is_filter_visible() else 'oculta'}",
+            f"Fila de filtros {'visible' if self.grid.filters_visible() else 'oculta'}",
             2500)
 
     def _toggle_expandable(self):
@@ -364,48 +328,30 @@ class MainFullDemoWindow(QMainWindow):
             self.statusBar().showMessage(f"Exportado a Excel: {ruta}", 4000)
 
     def _apply_style(self, clave):
-        """Aplica un preset de PowerGrid (moderno / clasico / oscuro)."""
-        self._apply_style_all(clave)
+        """Aplica un tema (light / dark) a la tabla y a las subtablas anidadas."""
+        self._style_name = clave
+        for grid in (self.grid, self.grid.sub_grid(), self.grid.sub_grid().sub_grid()):
+            grid.set_style(clave)
         self._style_actions[clave].setChecked(True)
         self._update_status()
-
-    def _apply_style_file(self, nombre):
-        """Aplica un .qss propio de la carpeta PowerGrid/styles/."""
-        path = os.path.join(STYLES_DIR, f"{nombre}.qss")
-        if not os.path.exists(path):
-            QMessageBox.warning(self, "Estilo", f"No existe el archivo:\n{path}")
-            return
-        self._apply_style_all(path)
-        self._style_actions[nombre].setChecked(True)
-        self._update_status()
-
-    def _apply_style_all(self, source):
-        """Aplica un estilo (clave de preset o ruta .qss) a la tabla principal
-        y a las subtablas anidadas (nivel 1 y nivel 2)."""
-        self.grid.set_style_preset(source)
-        self.grid.sub_grid().set_style_preset(source)
-        self.grid.sub_grid().sub_grid().set_style_preset(source)
 
     def _about(self):
         QMessageBox.about(
             self, "Acerca de PowerGrid",
             "<b>Full Demo - PowerGrid</b><br><br>"
             "Características demostradas:<br>"
-            "• Filtros por caja y por menú contextual<br>"
+            "• Filtros en el encabezado con operadores<br>"
             "• Resúmenes (sum, count)<br>"
             "• Subtablas con lazy loading en 2 niveles<br>"
             "• Exportación a Excel y copia al portapapeles<br>"
-            "• 5 estilos intercambiables en caliente<br>"
-            "• Iconos del menú del encabezado parametrizables<br>"
+            "• Temas claro y oscuro intercambiables en caliente<br>"
             "• Tipos de columna: texto, número, fecha y checkbox")
 
     def _update_status(self):
         """Barra de estado: filas visibles/totales, consultas SQL y estilo."""
-        visibles = self.grid.proxy.rowCount()
-        totales = self.grid.model.rowCount()
-        estilo = self.grid.style_preset or "default_style"
-        if isinstance(estilo, str) and os.sep in estilo:
-            estilo = os.path.basename(estilo)
+        visibles = self.grid.visible_row_count()
+        totales = self.grid.row_count()
+        estilo = getattr(self, "_style_name", "light")
         self.status.setText(
             f"Filas: {visibles}/{totales} | "
             f"Consultas SQL: {self._queries} | Estilo: {estilo}")

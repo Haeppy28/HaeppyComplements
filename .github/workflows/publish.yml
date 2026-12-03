@@ -11,6 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       id-token: write   # OIDC para PyPI (trusted publishing)
+      contents: write   # create the GitHub Release
 
     steps:
       - uses: actions/checkout@v4

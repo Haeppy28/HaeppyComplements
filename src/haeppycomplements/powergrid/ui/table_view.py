@@ -166,9 +166,10 @@ class PowerGrid(QWidget):
             self._table.customContextMenuRequested.connect(self._show_data_context_menu)
         main_layout.addWidget(self._table, 1)
 
-        self._summary_bar = SummaryBar(len(self._columns))
-        self._summary_bar.setVisible(self._summary_enabled)
+        # Parent first: a parentless widget made visible flashes as its own window.
+        self._summary_bar = SummaryBar(len(self._columns), self)
         main_layout.addWidget(self._summary_bar)
+        self._summary_bar.setVisible(self._summary_enabled)
 
         self._splitter = QSplitter(Qt.Orientation.Vertical)
         self._splitter.setChildrenCollapsible(False)

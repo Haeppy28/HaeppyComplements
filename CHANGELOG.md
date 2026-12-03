@@ -4,6 +4,13 @@ Las notas de version de HaeppyComplements siguen
 [Keep a Changelog](https://keepachangelog.com/es/1.1.0/) y
 [SemVer](https://semver.org/lang/es/).
 
+## [2.0.1] - 2026-12-03
+
+### Corregido
+
+- La barra de resumen ya no aparece un instante como ventana suelta al crear
+  un `PowerGrid(summary=True)`: se crea con padre antes de hacerse visible.
+
 ## [2.0.0] - 2026-12-02
 
 Rediseno de **PowerGrid**. Version con cambios incompatibles.

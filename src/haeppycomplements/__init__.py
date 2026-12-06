@@ -6,7 +6,7 @@ Cada componente vive en un subpaquete propio (``haeppycomplements.powergrid``
 y futuros ``haeppycomplements.*``) totalmente independiente de los demas.
 """
 
-__version__ = "2.0.1"
+__version__ = "2.0.2"
 
 # Registro de componentes disponibles (para descubrimiento y utilidades futuras).
 COMPONENTS = ("powergrid",)

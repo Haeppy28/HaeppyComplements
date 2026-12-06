@@ -4,6 +4,14 @@ Las notas de version de HaeppyComplements siguen
 [Keep a Changelog](https://keepachangelog.com/es/1.1.0/) y
 [SemVer](https://semver.org/lang/es/).
 
+## [2.0.2] - 2026-12-05
+
+### Corregido
+
+- Las casillas marcadas de los menús de la tabla (operadores de filtro y
+  demás opciones marcables) muestran la palomita: el estilo solo pintaba la
+  casilla de color. La imagen se genera en el color `accent_text` del tema.
+
 ## [2.0.1] - 2026-12-03
 
 ### Corregido

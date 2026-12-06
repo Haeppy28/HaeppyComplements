@@ -252,7 +252,11 @@ class PowerGrid(QWidget):
         tokens = dict(base)
         tokens.update(self._user_tokens)
         self._tokens = tokens
-        self.setStyleSheet(theme.render(rules, tokens))
+        # Render-only token: path of the check mark of checked menu items.
+        render_tokens = dict(tokens)
+        render_tokens.setdefault(
+            "check_mark", theme.check_mark_path(tokens.get("accent_text", "#ffffff")))
+        self.setStyleSheet(theme.render(rules, render_tokens))
         self._header.set_tokens(tokens)
         self._table.viewport().update()
         if self._sub_grid is not None:

@@ -254,6 +254,7 @@ QMenu::indicator {
 QMenu::indicator:checked {
     background: @accent;
     border: 1px solid @accent;
+    image: url(@check_mark);
 }
 QMenu QLineEdit {
     background-color: @input_bg;

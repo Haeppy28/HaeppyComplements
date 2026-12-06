@@ -16,6 +16,7 @@ to ``PowerGrid(tokens=...)`` / ``set_tokens``.  Python code that paints
 import logging
 import os
 import re
+import tempfile
 from typing import Dict, Tuple
 
 log = logging.getLogger("haeppycomplements.powergrid")
@@ -68,3 +69,29 @@ def render(rules: str, tokens: Dict[str, str]) -> str:
         name = match.group(1)
         return str(tokens[name]) if name in tokens else match.group(0)
     return _TOKEN_RE.sub(sub, rules)
+
+
+_CHECK_SVG = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 14 14" width="14" height="14">'
+              '<path d="M3.4 7.3l2.4 2.4 4.8-5.2" fill="none" stroke="{color}" stroke-width="1.8" '
+              'stroke-linecap="round" stroke-linejoin="round"/></svg>')
+
+
+def check_mark_path(color: str) -> str:
+    """Path of a check-mark SVG in ``color`` for ``image: url(...)`` rules.
+
+    QSS cannot draw a check mark inside a styled indicator, so the image is
+    written once per color to a cache folder.  Returns ``""`` if it cannot be
+    written (the indicator is then shown filled, without the mark).
+    """
+    safe = re.sub(r"[^0-9A-Za-z]", "", color or "") or "ffffff"
+    folder = os.path.join(tempfile.gettempdir(), "haeppycomplements")
+    path = os.path.join(folder, f"check_{safe}.svg")
+    try:
+        if not os.path.exists(path):
+            os.makedirs(folder, exist_ok=True)
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write(_CHECK_SVG.format(color=color or "#ffffff"))
+    except OSError as exc:
+        log.warning("Cannot write check mark image: %s", exc)
+        return ""
+    return path.replace("\\", "/")

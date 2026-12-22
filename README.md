@@ -7,6 +7,52 @@ El primer componente es **PowerGrid**, una tabla avanzada con filtros en el
 encabezado, resumenes, subtablas con *lazy loading*, exportacion a Excel y estilos
 intercambiables en caliente.
 
+Prueba la [exportación avanzada a Excel](docs/powergrid_manual.md#pg-08)
+con `python gallery/main.py --pg08`. Elige el tema y usa **Opciones de Excel**
+en el menú de la tabla. Requiere el extra `excel`.
+
+Prueba la [paginación y carga diferida](docs/powergrid_manual.md#pg-07) con
+`python gallery/main.py --pg07`. La navegación es opcional. Puedes trabajar
+con [datos locales](examples/powergrid_examples/demo_paging_local.py) o
+proporcionar páginas desde [SQLite](examples/powergrid_examples/demo_paging_sqlite.py)
+o [un servicio externo](examples/powergrid_examples/demo_paging_external.py).
+
+Prueba los [encabezados multinivel](docs/powergrid_manual.md#pg-06) con
+`python gallery/main.py --pg06`. Cambia **Niveles** entre 1, 2 y 3 y pulsa
+**Final** para ver los grupos de liquidación con las primeras columnas fijas.
+Consulta el [ejemplo básico](examples/powergrid_examples/demo_headers.py) y el
+[ejemplo con estilos y eventos](examples/powergrid_examples/demo_headers_advanced.py).
+
+Prueba las [columnas congeladas](docs/powergrid_manual.md#pg-05) con
+`python gallery/main.py --pg05`. Haz clic derecho sobre **Empresa**, elige
+**Congelar hasta esta columna** y pulsa **Final** para consultar los pagos.
+
+PowerGrid permite [validar y rastrear ediciones](docs/powergrid_manual.md#pg-01)
+sin imponer una interfaz de guardado. Desde la raíz del repositorio, con el
+entorno de desarrollo activo, ejecuta `python gallery/main.py`. Haz doble clic
+en **Comisión** y escribe `6` para indicar 6 %. Las opciones inferiores controlan
+la presentación de los cambios y errores en la galería.
+
+Para probar el [formato condicional](docs/powergrid_manual.md#pg-02), ejecuta
+`python gallery/main.py --pg02`. Haz clic en **PowerGrid** en el panel lateral
+para alternar entre las demostraciones. Consulta también los ejemplos de
+[reglas básicas](examples/powergrid_examples/demo_conditional.py) y
+[comparación entre columnas](examples/powergrid_examples/demo_conditional_advanced.py).
+
+Prueba las [vistas de usuario](docs/powergrid_manual.md#pg-03) con
+`python gallery/main.py --pg03`. He entrega una configuración serializable.
+La aplicación asigna los identificadores y controla el almacenamiento.
+Consulta los ejemplos de [vistas en memoria](examples/powergrid_examples/demo_views.py)
+y [persistencia JSON](examples/powergrid_examples/demo_views_json.py).
+
+Para explorar [agrupaciones y subtotales](docs/powergrid_manual.md#pg-04),
+ejecuta `python gallery/main.py --pg04`. Elige **Regional → Empresa** y pulsa
+el encabezado de un grupo para contraerlo. Consulta el [ejemplo básico](examples/powergrid_examples/demo_groups.py)
+y el [ejemplo con cumplimiento ponderado](examples/powergrid_examples/demo_groups_advanced.py).
+
+Ejemplos independientes de [edición](examples/powergrid_examples/demo_editing.py)
+y [validación](examples/powergrid_examples/demo_validation.py).
+
 ```
 HaeppyComplements
 ├── powergrid     (ya disponible)

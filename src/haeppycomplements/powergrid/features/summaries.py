@@ -50,39 +50,44 @@ def compute_summary(op: str, cdef, cache, rows, total_rows: int,
     ``filtered`` is True when filters are active: the count then reads
     ``"2 de 5"`` (visible of total non-empty cells).
     """
-    if op == "count":
-        n = len(_nonempty(cdef, cache, rows))
-        if filtered:
-            total = len(_nonempty(cdef, cache, range(total_rows)))
-            return f"{_count_text(n)} de {_count_text(total)}"
-        return _count_text(n)
-    if op == "distinct":
-        display = cache.display
-        return _count_text(len({display[r] for r in rows if display[r] != ""}))
+    value = raw_summary(op, cdef, cache, rows)
+    if op == "count" and filtered:
+        total = len(_nonempty(cdef, cache, range(total_rows)))
+        return f"{_count_text(value)} de {_count_text(total)}"
+    return format_summary(op, cdef, value)
 
+
+def format_summary(op, cdef, value):
+    if value is None:
+        return NO_VALUE
+    if op in ("count", "distinct"):
+        return _count_text(value)
+    if cdef.type == "number":
+        return get_number_format(cdef.effective_format).format(value)
+    if cdef.type in ("date", "datetime"):
+        return format_date(value, "dd/MM/yyyy")
+    return str(value)
+
+
+def raw_summary(op, cdef, cache, rows):
+    """Compute from leaf records so averages and distinct counts compose correctly."""
+    if op == "count":
+        return len(_nonempty(cdef, cache, rows))
+    if op == "distinct":
+        return len({cache.display[r] for r in rows if cache.display[r] != ""})
+    pick = min if op == "min" else max
     if cdef.type == "number":
         nums = [cache.num[r] for r in rows if cache.num[r] is not None]
-        fmt = get_number_format(cdef.effective_format)
         if op == "sum":
-            return fmt.format(sum(nums))
+            return sum(nums)
         if not nums:
-            return NO_VALUE
-        if op == "avg":
-            return fmt.format(sum(nums) / len(nums))
-        return fmt.format(min(nums) if op == "min" else max(nums))
-
+            return None
+        return sum(nums) / len(nums) if op == "avg" else pick(nums)
     if cdef.type in ("date", "datetime"):
         days = [cache.day[r] for r in rows if cache.day[r] is not None]
-        if not days:
-            return NO_VALUE
-        d = _dt.date.fromordinal(min(days) if op == "min" else max(days))
-        return format_date(d, "dd/MM/yyyy")
-
+        return _dt.date.fromordinal(pick(days)) if days else None
     present = [r for r in rows if cache.folded[r] != ""]
-    if not present:
-        return NO_VALUE
-    pick = min if op == "min" else max
-    return cache.display[pick(present, key=cache.folded.__getitem__)]
+    return cache.display[pick(present, key=cache.folded.__getitem__)] if present else None
 
 
 def format_cell_html(op: Optional[str], value: str) -> str:
@@ -90,3 +95,20 @@ def format_cell_html(op: Optional[str], value: str) -> str:
     if not op:
         return ""
     return f"{BAR_LABELS[op]} <b>{escape(value)}</b>"
+
+
+def page_summary(grid, key, col, operation):
+    manager = grid._paging
+    definition = grid.column_def(key)
+    if manager.config.summary_scope == "filtered":
+        if manager.external:
+            value = manager.summaries.get(key)
+            return value if isinstance(value, str) else format_summary(operation, definition, value)
+        rows = manager.all_rows
+    else:
+        rows = grid.proxy.source_rows()
+        if manager.external:
+            return compute_summary(operation, definition, grid.model.cache(col), rows,
+                                   grid.row_count(), grid.proxy.has_active_filters())
+    return format_summary(operation, definition, raw_summary(operation, definition,
+                                                             grid.model.cache(col), rows))

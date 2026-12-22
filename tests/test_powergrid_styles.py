@@ -12,6 +12,21 @@ COLS = [ColumnDef("a", "Codigo", width=120), ColumnDef("b", "Valor", type="numbe
 ROWS = [{"a": "x", "b": 1.0}, {"a": "y", "b": 2.0}, {"a": "z", "b": 3.0}]
 
 LIGHT_TOKENS = {
+    "paging_error": "#b42318",
+    "paging_input_border": "#c5d4e9",
+    "paging_text": "#52657e",
+    "paging_border": "#d5dfec",
+    "paging_control": "#163560",
+    "paging_action": "#205bc4",
+    "paging_disabled": "#f7f9fc",
+    "paging_hover": "#eff6ff",
+    "band_top_bg": "#dceaff",
+    "band_top_alt": "#cfe2ff",
+    "band_top_text": "#17468b",
+    "band_sub_bg": "#eef5ff",
+    "band_sub_alt": "#e6f0ff",
+    "band_sub_text": "#345579",
+    "scrollbar_handle": "#bfccdd", "scrollbar_hover": "#8195ae", "frozen_divider": "#6a9df6",
     "surface": "#ffffff", "text": "#1d2230", "muted": "#677083", "border": "#e2e7ee",
     "header_bg": "#f1f5f9", "header_text": "#0f172a", "filter_bg": "#fafbfc",
     "input_bg": "#ffffff", "input_border": "#d5dbe4", "op_bg": "#eef1f5",
@@ -38,6 +53,9 @@ def test_dark_style_extends_light(qapp):
     g = PowerGrid(COLS, ROWS, style="dark")
     t = g.tokens()
     assert set(t) == set(LIGHT_TOKENS)
+    assert t["scrollbar_handle"] == "#536782"
+    assert t["scrollbar_hover"] == "#91a8c7"
+    assert t["frozen_divider"] == "#6795df"
     assert t["surface"] != LIGHT_TOKENS["surface"] and QColor(t["surface"]).lightness() < 80
     assert "QTableView" in g.styleSheet() and t["surface"] in g.styleSheet()
 

@@ -79,7 +79,7 @@ def test_options_menu_items_and_columns_label(qapp):
     g.set_column_visible("name", False)
     menu = g.build_options_menu()
     texts = [a.text() for a in menu.actions() if a.text()]
-    assert texts == ["Copiar la tabla al portapapeles", "Exportar tabla a Excel",
+    assert texts == ["Copiar la tabla al portapapeles", "Exportar tabla a Excel", "Opciones de Excel",
                      "Ocultar filtros", "Quitar todos los filtros", "Columnas (4/5)  ›"]
     clear = [a for a in menu.actions() if a.text() == "Quitar todos los filtros"][0]
     assert not clear.isEnabled()

@@ -11,6 +11,7 @@ and the selection, are remapped).
 Sorting is stable and empty values always go last, in both directions.
 """
 
+from contextlib import contextmanager
 from typing import Dict, Iterable, List, Optional, Set
 
 from PySide6.QtCore import (
@@ -27,6 +28,7 @@ class FilterProxyModel(QAbstractProxyModel):
 
     def __init__(self, parent=None):
         super().__init__(parent)
+        self.paging = None
         self._rows: List[int] = []
         self._inverse: Optional[Dict[int, int]] = None
         self._text_filters: Dict[int, CompiledFilter] = {}
@@ -34,7 +36,11 @@ class FilterProxyModel(QAbstractProxyModel):
         self._checkbox_filters: Dict[int, bool] = {}
         self._sort_col = -1
         self._sort_order = Qt.SortOrder.AscendingOrder
-        self._refresh_pending = False
+        self._refresh_timer = QTimer(self)
+        self._refresh_timer.setSingleShot(True)
+        self._refresh_timer.timeout.connect(self.refresh)
+        self._batch_depth = 0
+        self._batch_dirty = False
 
     # ------------------------------------------------------------------
     # Source model wiring
@@ -43,6 +49,7 @@ class FilterProxyModel(QAbstractProxyModel):
         old = self.sourceModel()
         if old is not None:
             try:
+                old.rowsInserted.disconnect(self._rows_inserted)
                 old.modelReset.disconnect(self._on_source_reset)
                 old.dataChanged.disconnect(self._on_source_data_changed)
             except (RuntimeError, TypeError):
@@ -50,12 +57,23 @@ class FilterProxyModel(QAbstractProxyModel):
         self.beginResetModel()
         super().setSourceModel(model)
         if model is not None:
+            model.rowsInserted.connect(self._rows_inserted)
             model.modelReset.connect(self._on_source_reset)
             model.dataChanged.connect(self._on_source_data_changed)
         self._rows = self._compute_rows()
         self._inverse = None
         self.endResetModel()
         self.refreshed.emit()
+
+    def _rows_inserted(self, parent, first, last):
+        if self.paging and self.paging.external:
+            self.beginInsertRows(QModelIndex(), first, last)
+            self._rows.extend(range(first, last + 1))
+            self._inverse = None
+            self.endInsertRows()
+            self.refreshed.emit()
+        else:
+            self.refresh()
 
     def _on_source_reset(self):
         self.beginResetModel()
@@ -81,15 +99,10 @@ class FilterProxyModel(QAbstractProxyModel):
                     | set(self._checkbox_filters))
         if self._sort_col >= 0:
             involved.add(self._sort_col)
-        if affected & involved and not self._refresh_pending:
-            self._refresh_pending = True
-            QTimer.singleShot(0, self._deferred_refresh)
+        if affected & involved and not self._refresh_timer.isActive():
+            self._refresh_timer.start(0)
         else:
             self.refreshed.emit()
-
-    def _deferred_refresh(self):
-        self._refresh_pending = False
-        self.refresh()
 
     # ------------------------------------------------------------------
     # QAbstractProxyModel interface
@@ -133,7 +146,10 @@ class FilterProxyModel(QAbstractProxyModel):
         model = self.sourceModel()
         if model is None or not index.isValid():
             return None
-        return model.data(model.index(self._rows[index.row()], index.column()), role)
+        row = self.source_row(index.row())
+        if row < 0:
+            return None
+        return model.data(model.index(row, index.column()), role)
 
     def _inverse_map(self) -> Dict[int, int]:
         if self._inverse is None:
@@ -263,6 +279,14 @@ class FilterProxyModel(QAbstractProxyModel):
         return list(range(n)) if rows is None else rows
 
     def _compute_rows(self) -> List[int]:
+        if self.paging is None:
+            return self._ordered_rows()
+        if self.paging.external:
+            return list(range(self.sourceModel().rowCount()))
+        rows = self.paging.all_rows if self.paging.navigating else self._ordered_rows()
+        return self.paging.local_slice(rows)
+
+    def _ordered_rows(self) -> List[int]:
         rows = self._filtered_rows()
         model = self.sourceModel()
         if model is None or self._sort_col < 0 or self._sort_col >= model.columnCount():
@@ -275,8 +299,27 @@ class FilterProxyModel(QAbstractProxyModel):
                      reverse=self._sort_order == Qt.SortOrder.DescendingOrder)
         return present + empty
 
+    @property
+    def batching(self):
+        return self._batch_depth > 0
+
+    @contextmanager
+    def batch_refresh(self):
+        """Coalesce filter and sort changes into one layout update."""
+        self._batch_depth += 1
+        try:
+            yield
+        finally:
+            self._batch_depth -= 1
+            if not self._batch_depth and self._batch_dirty:
+                self._batch_dirty = False
+                self.refresh()
+
     def refresh(self):
         """Recompute the visible rows and swap them in keeping the selection."""
+        if self._batch_depth:
+            self._batch_dirty = True
+            return
         new_rows = self._compute_rows()
         if new_rows != self._rows:
             self.layoutAboutToBeChanged.emit()

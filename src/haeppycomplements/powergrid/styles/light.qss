@@ -81,6 +81,24 @@ QHeaderView {
 QAbstractScrollArea::corner {
     background-color: @surface;
 }
+@define band_top_bg #dceaff;
+@define band_top_alt #cfe2ff;
+@define band_top_text #17468b;
+@define band_sub_bg #eef5ff;
+@define band_sub_alt #e6f0ff;
+@define band_sub_text #345579;
+@define paging_error #b42318;
+@define paging_text #52657e;
+@define paging_input_border #c5d4e9;
+@define paging_border #d5dfec;
+@define paging_control #163560;
+@define paging_action #205bc4;
+@define paging_disabled #f7f9fc;
+@define paging_hover #eff6ff;
+@define scrollbar_handle #bfccdd;
+@define scrollbar_hover #8195ae;
+@define frozen_divider #6a9df6;
+QWidget#PowerGridFrozenDivider { background: @frozen_divider; }
 QScrollBar:vertical {
     background: transparent;
     width: 10px;
@@ -92,19 +110,21 @@ QScrollBar:horizontal {
     margin: 0px;
 }
 QScrollBar::handle:vertical {
-    background: @input_border;
-    border-radius: 5px;
+    background: @scrollbar_handle;
+    border: 0px solid transparent;
+    border-radius: 3px;
     min-height: 24px;
-    margin: 1px;
+    margin: 2px;
 }
 QScrollBar::handle:horizontal {
-    background: @input_border;
-    border-radius: 5px;
+    background: @scrollbar_handle;
+    border: 0px solid transparent;
+    border-radius: 3px;
     min-width: 24px;
-    margin: 1px;
+    margin: 2px;
 }
 QScrollBar::handle:vertical:hover, QScrollBar::handle:horizontal:hover {
-    background: @muted;
+    background: @scrollbar_hover;
 }
 QScrollBar::add-line, QScrollBar::sub-line {
     width: 0px;

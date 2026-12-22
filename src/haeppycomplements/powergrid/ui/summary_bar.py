@@ -3,7 +3,7 @@
 from typing import Callable, Dict, Optional
 
 from PySide6.QtCore import QPoint, Qt, Signal
-from PySide6.QtGui import QAction, QActionGroup
+from PySide6.QtGui import QRegion, QAction, QActionGroup
 from PySide6.QtWidgets import QFrame, QLabel, QMenu, QWidget
 
 from ..features.summaries import (
@@ -57,16 +57,25 @@ class SummaryBar(QFrame):
             cell.clicked.connect(self.cellClicked.emit)
             self.cells[logical] = cell
 
+    def set_scope(self, config):
+        text = ""
+        if config.mode != "none":
+            text = ("Total filtrado" if config.summary_scope == "filtered" else
+                    "Página actual" if config.mode == "paged" else "Filas cargadas")
+        self.setToolTip(text)
+
     def set_cell(self, logical: int, op: Optional[str], value: str):
         self.cells[logical].setText(format_cell_html(op, value))
 
     def cell_text(self, logical: int) -> str:
         return self.cells[logical].text()
 
-    def relayout(self, header, viewport: QWidget):
+    def relayout(self, header, viewport: QWidget, frozen=()):
         """Align the cells under the header sections of ``viewport``'s table."""
         origin = self.mapFromGlobal(viewport.mapToGlobal(QPoint(0, 0))).x()
-        self._inner.setGeometry(origin, 0, viewport.width(), self.height())
+        if frozen:
+            origin = 0
+        self._inner.setGeometry(origin, 0, viewport.width() + (2 if frozen else 0), self.height())
         # Walk the columns in visual order. A cell with text may run over the
         # following empty cells (like a spreadsheet), so "Recuento 2 de 5" is not
         # clipped under a narrow column.
@@ -75,15 +84,24 @@ class SummaryBar(QFrame):
         for logical, cell in self.cells.items():
             if logical not in visible:
                 cell.hide()
+        edge = sum(header.sectionSize(c) for c in frozen)
         for i, logical in enumerate(visible):
             cell = self.cells[logical]
             width = header.sectionSize(logical)
             if cell.text():
                 for nxt in visible[i + 1:]:
-                    if self.cells[nxt].text():
+                    if self.cells[nxt].text() or (logical in frozen and nxt not in frozen):
                         break
                     width += header.sectionSize(nxt)
-            cell.setGeometry(header.sectionViewportPosition(logical), 0, width, self.height())
+            x = (header.sectionPosition(logical) if logical in frozen
+                 else header.sectionViewportPosition(logical) + (2 if frozen else 0))
+            cell.setGeometry(x, 0, width, self.height())
+            cell.clearMask()
+            if edge and logical not in frozen and x < edge:
+                if x + width <= edge:
+                    cell.hide()
+                    continue
+                cell.setMask(QRegion(edge - x, 0, width, self.height()))
             cell.show()
             if cell.text():
                 cell.raise_()

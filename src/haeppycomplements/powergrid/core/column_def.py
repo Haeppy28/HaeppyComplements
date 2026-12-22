@@ -75,6 +75,13 @@ class ColumnDef:
         background: Any = None,
         checkable: bool = True,
         empty_text: str = "",
+        required: bool = False,
+        minimum: Any = None,
+        maximum: Any = None,
+        max_length: Optional[int] = None,
+        validator: Optional[Callable] = None,
+        editable_if: Optional[Callable] = None,
+        error_message: Optional[str] = None,
     ):
         if type not in COLUMN_TYPES:
             raise ValueError(f"Unknown column type {type!r}; use one of {COLUMN_TYPES}")
@@ -105,6 +112,17 @@ class ColumnDef:
         self.badges = dict(badges) if badges else {}
         self.items = list(items) if items else []
         self.editable = bool(editable)
+        if max_length is not None and max_length < 0:
+            raise ValueError("max_length must be nonnegative")
+        if minimum is not None and maximum is not None and minimum > maximum:
+            raise ValueError("minimum exceeds maximum")
+        self.required = required
+        self.minimum = minimum
+        self.maximum = maximum
+        self.max_length = max_length
+        self.validator = validator
+        self.editable_if = editable_if
+        self.error_message = error_message
         self.foreground: Optional[Callable] = foreground
         self.background: Optional[Callable] = background
         self.checkable = bool(checkable)

@@ -14,9 +14,23 @@ hidden; a summary bar sits under the columns; the view state can be saved and
 restored; the look is driven by theme tokens.
 """
 
+from .core.excel_types import ExcelExportConfig
+from .core.paging_types import (
+    PagingConfig, PageCacheConfig, PageRequest, PageResult, PageInfo, PageError, PageFilter, PageSort,
+)
+from .core.header_types import HeaderConfig, HeaderGroup, HeaderStyle
+from .core.group_types import GroupConfig, GroupLevel, GroupStyle, GroupInfo
+from .core.view_types import PowerView, ViewId
+from .core.conditional_types import ConditionalRule, ConditionalStyle
+from .core.edit_types import CellChange, ValidationError
 from .core.column_def import ColumnDef
 from .ui.table_view import PowerGrid, PowerTableView
 
 __version__ = "2.0.0"
 
-__all__ = ["PowerGrid", "PowerTableView", "ColumnDef", "__version__"]
+__all__ = ["ExcelExportConfig", "PowerGrid", "PowerTableView", "ColumnDef", "CellChange", "ValidationError",
+           "PagingConfig", "PageCacheConfig", "PageRequest", "PageResult", "PageInfo",
+           "PageError", "PageFilter", "PageSort",
+           "HeaderConfig", "HeaderGroup", "HeaderStyle",
+           "GroupConfig", "GroupLevel", "GroupStyle", "GroupInfo",
+           "ConditionalRule", "ConditionalStyle", "PowerView", "ViewId", "__version__"]

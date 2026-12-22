@@ -1,6 +1,23 @@
 /* PowerGrid 2.0 - dark style: the rules of light.qss with a dark palette. */
 
 @extends light;
+@define band_top_bg #223d62;
+@define band_top_alt #294970;
+@define band_top_text #dceaff;
+@define band_sub_bg #1c304c;
+@define band_sub_alt #233956;
+@define band_sub_text #cfe2ff;
+@define paging_error #ff9898;
+@define paging_text #b2c2dc;
+@define paging_input_border #536782;
+@define paging_border #3e526d;
+@define paging_control #e3edff;
+@define paging_action #91baff;
+@define paging_disabled #1e293b;
+@define paging_hover #273b55;
+@define scrollbar_handle #536782;
+@define scrollbar_hover #91a8c7;
+@define frozen_divider #6795df;
 
 @define surface #161b26;
 @define text #e6e9f0;

@@ -136,3 +136,11 @@ def test_copy_table_tsv(qapp):
     g.move_column("sel", 0)
     g.copy_table()
     assert QGuiApplication.clipboard().text().split("\n")[0].startswith("Sel\t")
+
+
+def test_plain_call_retains_flat_layout(qapp, tmp_path):
+    from haeppycomplements.powergrid import GroupConfig
+    g = PowerGrid([ColumnDef("key"), ColumnDef("n", type="number", summary="sum")],
+                  [["A", 42]], summary=True, grouping=GroupConfig(["key"]))
+    ws = load_workbook(g.export_excel(tmp_path / "legacy.xlsx", open_file=False)).active
+    assert ws.max_row == 2 and ws["B2"].value == 42

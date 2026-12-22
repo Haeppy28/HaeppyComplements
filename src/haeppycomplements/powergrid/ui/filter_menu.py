@@ -72,9 +72,19 @@ class ColumnMenu(QMenu):
         self.act_clear_sort.triggered.connect(lambda: self.sortRequested.emit(None))
         self.act_values.triggered.connect(self.valueFilterRequested.emit)
         self.act_clear_filter.triggered.connect(self.clearFilterRequested.emit)
+        from .options_menu import openpyxl_available
+        self.act_export.setEnabled(openpyxl_available())
         self.act_export.triggered.connect(self.exportRequested.emit)
         self.act_copy.triggered.connect(self.copyRequested.emit)
         self.act_columns.triggered.connect(self.columnsRequested.emit)
+
+
+    def add_freeze_actions(self, allowed, active):
+        self.addSeparator()
+        self.act_freeze = self.addAction("Congelar hasta esta columna")
+        self.act_freeze.setEnabled(allowed)
+        self.act_unfreeze = self.addAction("Descongelar columnas")
+        self.act_unfreeze.setEnabled(active)
 
 
 class ValueFilterMenu(QMenu):
@@ -176,6 +186,9 @@ class ValueFilterMenu(QMenu):
         self.addAction(aa)
 
     # ----------------------------------------------------------- actions
+    def show_for_header(self, header, col):
+        self.popup(header.filter_anchor(col))
+
     def _apply_filter(self):
         self.valueFilterChanged.emit(self._col, self._collect_selected())
         self.close()

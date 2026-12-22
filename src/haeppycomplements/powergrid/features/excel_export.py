@@ -11,17 +11,9 @@ import datetime as _dt
 import os
 import re
 import sys
-from typing import Dict, Optional
-
+from typing import Optional
 from openpyxl import Workbook
-from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
-from openpyxl.utils import get_column_letter
-
-from PySide6.QtGui import QColor
-
 from ..core.formatting import parse_datetime
-
-_FONT_SIZE = 10
 
 _EXCEL_DATE_TOKEN_RE = re.compile(
     r"yyyy|yy|MMMM|MMM|MM|M|dddd|ddd|dd|d|HH|H|hh|h|mm|m|ss|s|AP|ap|A|a")
@@ -38,13 +30,6 @@ def _qt_date_format_to_excel(fmt: Optional[str]) -> Optional[str]:
     if not fmt:
         return None
     return _EXCEL_DATE_TOKEN_RE.sub(lambda m: _EXCEL_DATE_MAP[m.group(0)], fmt)
-
-
-def _hex(token_value: Optional[str], default: str) -> str:
-    color = QColor(token_value or default)
-    if not color.isValid():
-        color = QColor(default)
-    return color.name()[1:].upper()
 
 
 def _cell_value(grid, src: int, col: int, cdef):
@@ -73,58 +58,85 @@ def _cell_value(grid, src: int, col: int, cdef):
     return cache.display[src], None, cdef.effective_alignment
 
 
-def export_table_to_excel(grid, path: str) -> str:
-    """Write the current view of ``grid`` to ``path`` and return the path."""
-    tokens: Dict[str, str] = grid.tokens()
-    header = grid.header
-    model = grid.model
-    columns = [header.logicalIndex(v) for v in range(header.count())
-               if not header.isSectionHidden(header.logicalIndex(v))]
-    rows = grid.proxy.source_rows()
+def _write_rows(ws, snap, stop, progress):
+    from openpyxl.cell import WriteOnlyCell
+    from .excel_styles import paint, literal
+    from .excel_headers import headers
+    from .excel_groups import layout, aggregate
+    from .excel_conditional import add_rules
 
-    wb = Workbook()
-    ws = wb.active
-    ws.title = "Export"
+    stream = ws.parent.write_only
+    first = headers(ws, snap)
+    rows, ranges, spans = layout(snap, first)
+    if len(rows) + first - 1 > 1048576:
+        raise ValueError("La exportación supera el límite de filas de Excel")
+    native = add_rules(ws, snap, ranges)
+    t = snap.tokens
+    columns = [(snap._key_index[k], snap.columns[snap._key_index[k]]) for k in snap.keys]
+    progress(0, len(rows))
+    for n, (kind, src) in enumerate(rows, first):
+        if stop.is_set():
+            return
+        if kind == "data":
+            bg = t["zebra"] if snap.zebra and (n-first) % 2 else t["surface"]
+            output = []
+            for i, (j, col) in enumerate(columns, 1):
+                cell = WriteOnlyCell(ws) if stream else ws.cell(n, i)
+                value, number, align = _cell_value(snap, src, j, col)
+                literal(cell, value)
+                if number:
+                    cell.number_format = number
+                fmt = None if j in native else snap.conditional.resolve(snap.model, src, j)
+                paint(cell, t, bg, t["text"], align, fmt=fmt)
+                if stream:
+                    output.append(cell)
+            if stream:
+                ws.append(output)
+        else:
+            aggregate(ws, snap, n, kind, src, ranges, spans)
+        done = n-first+1
+        if done % 250 == 0 or done == len(rows):
+            progress(done, len(rows))
+
+
+def write_book(snap, path, stop, progress):
+    if stop.is_set():
+        return
+    if len(snap.keys) > 16384 or len(snap.records) >= 1048576:
+        raise ValueError("La exportación supera los límites de una hoja de Excel")
+    snap.prepare()
+    stream = len(snap.records) >= 2000
+    wb = Workbook(write_only=stream)
+    ws = wb.create_sheet() if stream else wb.active
+    ws.title = snap.config.sheet_name
     ws.sheet_view.showGridLines = False
+    try:
+        _write_rows(ws, snap, stop, progress)
+    finally:
+        # Saving also closes the streaming XML writer and releases its spool.
+        # Cancelled or failed jobs never publish the temporary workbook.
+        if stream or (not stop.is_set() and sys.exc_info()[0] is None):
+            wb.save(path)
+        snap.model = None
 
-    font_name = (tokens.get("font_family") or "Segoe UI").strip().strip('"\'')
-    head_font = Font(name=font_name, size=_FONT_SIZE, bold=True,
-                     color=_hex(tokens.get("header_text"), "#0f172a"))
-    head_fill = PatternFill("solid", fgColor=_hex(tokens.get("header_bg"), "#f1f5f9"))
-    head_border = Border(bottom=Side(style="thin", color=_hex(tokens.get("border"), "#e2e7ee")))
-    data_font = Font(name=font_name, size=_FONT_SIZE,
-                     color=_hex(tokens.get("text"), "#1d2230"))
-    base_fill = PatternFill("solid", fgColor=_hex(tokens.get("surface"), "#ffffff"))
-    zebra_fill = PatternFill("solid", fgColor=_hex(tokens.get("zebra"), "#fafbfc"))
-    row_border = Border(bottom=Side(style="hair", color=_hex(tokens.get("border"), "#e2e7ee")))
 
-    for i, col in enumerate(columns, start=1):
-        cdef = model.get_column(col)
-        cell = ws.cell(row=1, column=i, value=cdef.title)
-        cell.font = head_font
-        cell.fill = head_fill
-        cell.border = head_border
-        cell.alignment = Alignment(horizontal="left", vertical="center")
+def export_table_to_excel(grid, path, config=None):
+    from tempfile import NamedTemporaryFile
+    from threading import Event
+    from ..core.excel_snapshot import ExcelSnapshot
+    from ..core.excel_types import LEGACY
 
-    for r, src in enumerate(rows, start=2):
-        fill = zebra_fill if (grid.zebra and r % 2 == 1) else base_fill
-        for i, col in enumerate(columns, start=1):
-            cdef = model.get_column(col)
-            value, number_format, align = _cell_value(grid, src, col, cdef)
-            cell = ws.cell(row=r, column=i, value=value)
-            cell.font = data_font
-            cell.fill = fill
-            cell.border = row_border
-            cell.alignment = Alignment(horizontal=align, vertical="center")
-            if number_format:
-                cell.number_format = number_format
-
-    for i, col in enumerate(columns, start=1):
-        ws.column_dimensions[get_column_letter(i)].width = max(
-            8.0, min(80.0, header.sectionSize(col) / 7.0))
-    ws.freeze_panes = "A2"
-
-    wb.save(path)
+    snap = ExcelSnapshot(grid, config or LEGACY)
+    if snap.external:
+        raise ValueError("Utiliza export_excel_async para consultar al proveedor")
+    with NamedTemporaryFile(dir=os.path.dirname(os.path.abspath(path)), suffix=".xlsx", delete=False) as f:
+        temp = f.name
+    try:
+        write_book(snap, temp, Event(), grid.exportProgress.emit)
+        os.replace(temp, path)
+    finally:
+        if os.path.exists(temp):
+            os.unlink(temp)
     return path
 
 

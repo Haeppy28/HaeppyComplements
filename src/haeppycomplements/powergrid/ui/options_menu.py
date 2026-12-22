@@ -31,11 +31,15 @@ def build_options_menu(grid, parent: Optional[QWidget] = None) -> QMenu:
     menu.addAction(svg_icon("clipboard.svg", color), "Copiar la tabla al portapapeles",
                    lambda: grid.copy_table())
     export = menu.addAction(svg_icon("excel.svg", color), "Exportar tabla a Excel",
-                            lambda: grid.export_excel(save_dialog=True))
+                            grid._export_menu)
     if not openpyxl_available():
         export.setEnabled(False)
         export.setToolTip("Instala openpyxl para exportar")
         menu.setToolTipsVisible(True)
+    if grid._excel_job is not None:
+        export.setEnabled(False)
+    from .excel_menu import add_excel_menu
+    add_excel_menu(grid, menu, export)
     menu.addAction(svg_icon("filter_funnel.svg", color),
                    "Ocultar filtros" if grid.filters_visible() else "Mostrar filtros",
                    lambda: grid.set_filters_visible(not grid.filters_visible()))
@@ -45,6 +49,12 @@ def build_options_menu(grid, parent: Optional[QWidget] = None) -> QMenu:
     clear = menu.addAction(svg_icon("sort_clear.svg", color), "Quitar todos los filtros",
                            lambda: grid.clear_filters())
     clear.setEnabled(grid.has_filters())
+    if grid.get_paging().mode != "none":
+        menu.addAction("Recargar datos", lambda: grid.reload_data())
+        if grid.summary_enabled():
+            scope = grid.get_paging().summary_scope
+            menu.addAction("Resumir filas cargadas" if scope == "filtered" else "Resumir total filtrado",
+                           lambda: grid.set_summary_scope("current" if scope == "filtered" else "filtered"))
     menu.addSeparator()
     visible, total = grid.column_counts()
     menu.addAction(f"Columnas ({visible}/{total})  ›", lambda: grid.show_columns_panel())

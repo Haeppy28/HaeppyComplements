@@ -217,6 +217,7 @@ class PowerHeader(QHeaderView):
         self._tokens: Dict[str, str] = {}
         self._editors: Dict[int, FilterEditor] = {}
         self._filters_visible = True
+        self._frozen = set()
         self._sort_col = -1
         self._sort_desc = False
         self._swallow_release = False
@@ -312,12 +313,38 @@ class PowerHeader(QHeaderView):
     # ------------------------------------------------------------------
     # Layout of editors and options button
     # ------------------------------------------------------------------
+    def band_columns(self, keys, origin, edge):
+        """Yield the clipped geometry of the two zones in visual order."""
+        end = origin + self.viewport().width()
+        for visual in range(self.count()):
+            col = self.logicalIndex(visual)
+            if self.isSectionHidden(col):
+                continue
+            pinned = col in self._frozen
+            x = self.sectionPosition(col) if pinned else origin + self.sectionViewportPosition(col)
+            left = max(x, 0 if pinned else origin + edge)
+            right = min(x + self.sectionSize(col), edge if pinned else end)
+            if right > left:
+                yield keys[col], pinned, left, right
+
+    def filter_anchor(self, col):
+        x = self.sectionPosition(col) if col in self._frozen else self.sectionViewportPosition(col)
+        return self.mapToGlobal(QPoint(x, self.height()))
+
+    def set_frozen_header(self, header, frozen):
+        self._frozen = set(frozen)
+        for col, editor in self._editors.items():
+            parent = (header if col in self._frozen else self).viewport()
+            if editor.parentWidget() is not parent:
+                editor.setParent(parent)
+        self._layout_editors()
+
     def _layout_editors(self, *_args):
         for logical, ed in self._editors.items():
             if self.isSectionHidden(logical) or not self._filters_visible:
                 ed.hide()
                 continue
-            x = self.sectionViewportPosition(logical)
+            x = self.sectionPosition(logical) if logical in self._frozen else self.sectionViewportPosition(logical)
             w = self.sectionSize(logical) - 2 * EDITOR_MARGIN
             if w < 24:
                 ed.hide()

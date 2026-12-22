@@ -4,6 +4,41 @@ Las notas de version de HaeppyComplements siguen
 [Keep a Changelog](https://keepachangelog.com/es/1.1.0/) y
 [SemVer](https://semver.org/lang/es/).
 
+## Sin publicar
+
+### Añadido
+
+- PG-08 incorpora `ExcelExportConfig`, opciones en el menú, estilos de la vista,
+  encabezados combinados, paneles inmovilizados, grupos y fórmulas. Incluye
+  exportación asíncrona cancelable con proveedor por bloques y una demostración
+  en la Gallery. Las llamadas sin configuración conservan la hoja plana.
+
+- PG-07. Paginación local y externa, carga acumulativa con botón o al
+  desplazarse, caché LRU opcional, ediciones pendientes por clave y
+  preferencias de navegación en vistas v7. La Gallery incluye un proveedor
+  simulado, un caso de error recuperable y dos alcances del resumen.
+
+- PG-06. Encabezados multinivel en PowerGrid con grupos por clave de columna,
+  estilos por nivel y grupo, eventos y sincronización con columnas congeladas.
+  Las vistas v6 guardan la visibilidad y el número de niveles.
+
+- PG-05. Columnas congeladas a la izquierda, menú contextual y vistas v5.
+  Las barras de desplazamiento de PowerGrid tienen extremos redondeados y
+  colores personalizables en los temas claro y oscuro.
+
+- PG-04. Grupos multinivel, subtotales en encabezado y pie, cálculos
+  personalizados, estilos e iconos por aplicación. La barra de resumen
+  existente conserva los totales filtrados. Las vistas agrupadas usan v4.
+- PG-03. Vistas con nombre, vista predeterminada, restauración de filtros en
+  bloque y detección de cambios. Se conserva el estado v2 por defecto. Las
+  vistas nuevas usan v3 y pueden intercambiarse como JSON.
+- PG-02. Formato condicional de PowerGrid por celda o fila, condiciones
+  personalizadas, prioridades, consultas y demostración en la galería.
+
+- PG-01. Edición condicional, validación por columna, seguimiento opcional de
+  celdas y filas, confirmación, reversión y señales de PowerGrid.
+- Galería ejecutable desde el repositorio y ejemplos de edición y validación.
+
 ## [2.0.2] - 2026-12-05
 
 ### Corregido
@@ -24,6 +59,19 @@ Las notas de version de HaeppyComplements siguen
 Rediseno de **PowerGrid**. Version con cambios incompatibles.
 
 ### Añadido
+
+- PG-07. Paginación local y externa, carga acumulativa con botón o al
+  desplazarse, caché LRU opcional, ediciones pendientes por clave y
+  preferencias de navegación en vistas v7. La Gallery incluye un proveedor
+  simulado, un caso de error recuperable y dos alcances del resumen.
+
+- PG-06. Encabezados multinivel en PowerGrid con grupos por clave de columna,
+  estilos por nivel y grupo, eventos y sincronización con columnas congeladas.
+  Las vistas v6 guardan la visibilidad y el número de niveles.
+
+- PG-05. Columnas congeladas a la izquierda, menú contextual y vistas v5.
+  Las barras de desplazamiento de PowerGrid tienen extremos redondeados y
+  colores personalizables en los temas claro y oscuro.
 
 - Encabezado de dos niveles: titulo y fila de filtros alineada a cada columna
   (los editores se posicionan desde la geometria real del encabezado).
@@ -68,6 +116,19 @@ Rediseno de **PowerGrid**. Version con cambios incompatibles.
 Primera release: **PowerGrid** como primer componente de HaeppyComplements.
 
 ### Añadido
+
+- PG-07. Paginación local y externa, carga acumulativa con botón o al
+  desplazarse, caché LRU opcional, ediciones pendientes por clave y
+  preferencias de navegación en vistas v7. La Gallery incluye un proveedor
+  simulado, un caso de error recuperable y dos alcances del resumen.
+
+- PG-06. Encabezados multinivel en PowerGrid con grupos por clave de columna,
+  estilos por nivel y grupo, eventos y sincronización con columnas congeladas.
+  Las vistas v6 guardan la visibilidad y el número de niveles.
+
+- PG-05. Columnas congeladas a la izquierda, menú contextual y vistas v5.
+  Las barras de desplazamiento de PowerGrid tienen extremos redondeados y
+  colores personalizables en los temas claro y oscuro.
 
 - Paquete instalable `haeppycomplements` con el componente `powergrid`
   (`haeppycomplements.powergrid`).

@@ -163,7 +163,8 @@ def test_column_menu_actions(qapp):
     texts = [a.text() for a in menu.actions() if a.text()]
     assert texts == ["Columna · Perfil", "Ordenar ascendente", "Ordenar descendente",
                      "Quitar orden", "Filtrar por valores…", "Quitar filtro de la columna",
-                     "Exportar a Excel", "Copiar al portapapeles", "Columnas…"]
+                     "Exportar a Excel", "Copiar al portapapeles", "Columnas…",
+                     "Congelar hasta esta columna", "Descongelar columnas"]
     assert not menu.actions()[0].isEnabled()
     assert not menu.act_clear_sort.isEnabled() and not menu.act_clear_filter.isEnabled()
     menu.act_desc.trigger()
@@ -238,3 +239,15 @@ def test_add_and_delete_rows(qapp):
     g.select_key("nuevo")
     assert g.delete_selected_row() and g.row_count() == 5
     assert g.remove_row(0) and g.row_count() == 4 and not g.remove_row(99)
+
+
+def test_paging_options_are_opt_in(qapp):
+    from haeppycomplements.powergrid import PagingConfig
+    g = users_grid(qapp)
+    assert g.get_paging().mode == "none" and g.paging_bar is None
+    assert "Recargar datos" not in [a.text() for a in g.build_options_menu().actions()]
+    g.set_paging(PagingConfig(mode="paged", page_size=2))
+    assert "Recargar datos" in [a.text() for a in g.build_options_menu().actions()]
+    g.clear_paging()
+    assert not g.paging_bar.isVisible()
+    g.close()

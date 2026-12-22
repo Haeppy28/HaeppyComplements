@@ -178,3 +178,16 @@ def test_empty_text_is_display_only(qapp):
     assert model.index(0, 1).data() == "Nunca"
     g.set_filter("d", "contains", "nunca")
     assert g.visible_row_count() == 0
+
+
+def test_paging_summary_does_not_replace_bar(qapp):
+    from haeppycomplements.powergrid import PagingConfig
+    g = make()
+    bar = g._summary_bar
+    g.set_summary("n", "sum")
+    full = g.summary_value("n")
+    g.set_paging(PagingConfig(mode="paged", page_size=2))
+    assert g.summary_value("n") != full
+    g.set_summary_scope("filtered")
+    assert g._summary_bar is bar and g.summary_value("n") == full
+    g.close()

@@ -256,7 +256,10 @@ class PowerGrid(QWidget):
         if paging is not None:
             self.set_paging(paging)
         self._views = ViewManager(self)
-        QTimer.singleShot(0, self._relayout_summary)
+        initial_layout = QTimer(self._summary_bar)
+        initial_layout.setSingleShot(True)
+        initial_layout.timeout.connect(self._relayout_summary)
+        initial_layout.start(0)
 
     # ==================================================================
     # Construction

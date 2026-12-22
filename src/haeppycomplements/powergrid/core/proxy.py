@@ -36,7 +36,9 @@ class FilterProxyModel(QAbstractProxyModel):
         self._checkbox_filters: Dict[int, bool] = {}
         self._sort_col = -1
         self._sort_order = Qt.SortOrder.AscendingOrder
-        self._refresh_pending = False
+        self._refresh_timer = QTimer(self)
+        self._refresh_timer.setSingleShot(True)
+        self._refresh_timer.timeout.connect(self.refresh)
         self._batch_depth = 0
         self._batch_dirty = False
 
@@ -97,15 +99,10 @@ class FilterProxyModel(QAbstractProxyModel):
                     | set(self._checkbox_filters))
         if self._sort_col >= 0:
             involved.add(self._sort_col)
-        if affected & involved and not self._refresh_pending:
-            self._refresh_pending = True
-            QTimer.singleShot(0, self._deferred_refresh)
+        if affected & involved and not self._refresh_timer.isActive():
+            self._refresh_timer.start(0)
         else:
             self.refreshed.emit()
-
-    def _deferred_refresh(self):
-        self._refresh_pending = False
-        self.refresh()
 
     # ------------------------------------------------------------------
     # QAbstractProxyModel interface

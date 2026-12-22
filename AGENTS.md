@@ -60,6 +60,8 @@
 
 ## PG-08
 
+- Ejecutar las pruebas con el extra `dev` instalado, incluido `pytest-qt`, para detectar excepciones en el bucle de eventos de Qt como en GitHub Actions.
+
 - Propuesta funcional y maqueta de exportación avanzada a Excel aprobadas. Plan técnico y listado de 33 archivos aprobados. Entrega de PG-08 aprobada. Fase PowerGrid PG-01 a PG-08 aprobada. Gallery con `--pg08`. La API clásica conserva la hoja plana sin configuración. La exportación avanzada usa `ExcelExportConfig` y `openpyxl` opcional. Maqueta aislada en `prototypes/excel_preview.py`, `prototypes/excel_preview.mjs` y `prototypes/excel_preview.png`. El generador local de muestra usa el entorno de Codex solo para el prototipo.
 - PG-08 debe abrir el libro al guardar por defecto y reflejar la agrupación de la tabla. Sin agrupación activa, conservar el orden de detalle sin insertar grupos ni subtotales.
 - PG-08 conserva el selector de alcance del resumen y coloca las opciones de Excel en el menú de la tabla. Usar los colores del tema para la barra de resumen y las líneas horizontales, sin bordes verticales.

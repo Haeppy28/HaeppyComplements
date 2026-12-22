@@ -34,6 +34,10 @@ class ColumnDef:
         format: number pattern (``"#,##0.00"`` default, ``"#,##0"``,
             ``"$#,##0"``, ``"0.0%"``), date pattern (``"dd/MM/yyyy"``) or
             datetime pattern (``"dd/MM/yyyy h:mm a"``).
+        preserve_display: keep the original spelling of a parsed value.
+        display_formatter: interpreted value -> display string, overriding preserve_display.
+        sort_key: interpreted value -> comparable key, or None to sort last.
+        value_parser: raw value -> interpreted value.
         alignment: ``None`` (by type), ``"left"``, ``"center"`` or ``"right"``.
         summary: default summary operation: ``None``, ``"count"``,
             ``"distinct"``, ``"sum"``, ``"avg"``, ``"min"`` or ``"max"``.
@@ -82,6 +86,10 @@ class ColumnDef:
         validator: Optional[Callable] = None,
         editable_if: Optional[Callable] = None,
         error_message: Optional[str] = None,
+        preserve_display: bool = False,
+        display_formatter: Optional[Callable] = None,
+        sort_key: Optional[Callable] = None,
+        value_parser: Optional[Callable] = None,
     ):
         if type not in COLUMN_TYPES:
             raise ValueError(f"Unknown column type {type!r}; use one of {COLUMN_TYPES}")
@@ -123,12 +131,27 @@ class ColumnDef:
         self.validator = validator
         self.editable_if = editable_if
         self.error_message = error_message
+        if not isinstance(preserve_display, bool):
+            raise TypeError("preserve_display must be boolean")
+        for name, fn in (("display_formatter", display_formatter), ("sort_key", sort_key),
+                         ("value_parser", value_parser)):
+            if fn is not None and not callable(fn):
+                raise TypeError(f"{name} must be callable")
+        self.preserve_display = preserve_display
+        self.display_formatter = display_formatter
+        self.sort_key = sort_key
+        self.value_parser = value_parser
         self.foreground: Optional[Callable] = foreground
         self.background: Optional[Callable] = background
         self.checkable = bool(checkable)
         # Shown (dimmed by the host if wanted) for empty cells; filters, sorting and
         # summaries still treat the cell as empty. E.g. "Nunca" for a last-login column.
         self.empty_text = str(empty_text or "")
+
+    @property
+    def custom_values(self):
+        return (self.preserve_display or self.value_parser is not None
+                or self.display_formatter is not None or self.sort_key is not None)
 
     # -- derived properties -------------------------------------------
     @property

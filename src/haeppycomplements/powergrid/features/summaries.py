@@ -36,8 +36,10 @@ def _count_text(n: int) -> str:
 
 
 def _nonempty(cdef, cache, rows) -> List[int]:
+    if cdef.type == "number" and cdef.custom_values:
+        return [r for r in rows if cache.num[r] is not None]
     if cdef.type == "checkbox":
-        marks = cache.sort
+        marks = cache.parsed if cdef.custom_values else cache.sort
         return [r for r in rows if marks[r] == 1]
     display = cache.display
     return [r for r in rows if display[r] != ""]
@@ -71,6 +73,8 @@ def format_summary(op, cdef, value):
 
 def raw_summary(op, cdef, cache, rows):
     """Compute from leaf records so averages and distinct counts compose correctly."""
+    if cdef.custom_values and cdef.type == "number" and op == "distinct":
+        return len({cache.num[r] for r in rows if cache.num[r] is not None})
     if op == "count":
         return len(_nonempty(cdef, cache, rows))
     if op == "distinct":

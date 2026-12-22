@@ -6,6 +6,18 @@ Las notas de version de HaeppyComplements siguen
 
 ## Sin publicar
 
+## [2.2.0] - 2026-12-22
+
+[Guía de PG-09](docs/powergrid_manual.md#pg-09)
+
+### Añadido
+
+- PG-09 permite conservar el texto de importes, personalizar la interpretación,
+  presentación y clave de orden por columna, y capturar errores con
+  `formattingError`. La Gallery incluye la demostración `--pg09`.
+- `ExcelExportConfig.value_mode` permite elegir valores tipados, texto visible
+  o valores originales desde Python y el menú de PowerGrid.
+
 ## [2.1.0] - 2026-12-22
 
 [Guía de actualización y ejemplos de PowerGrid](docs/guia_haeppycomplements_2_1_0.md)

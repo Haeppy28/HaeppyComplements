@@ -10,7 +10,7 @@ OPS = dict(lt="lessThan", le="lessThanOrEqual", gt="greaterThan",
 
 def add_rules(ws, snap, ranges):
     native = set()
-    if not ranges:
+    if not ranges or snap.config.value_mode != "typed":
         return native
     for i, key in enumerate(snap.keys, 1):
         col = snap._key_index[key]

@@ -11,6 +11,7 @@ while building the per-column caches of the model.
 """
 
 import calendar
+import math
 import datetime as _dt
 import re
 from decimal import ROUND_HALF_UP, Decimal
@@ -88,6 +89,11 @@ def get_number_format(pattern: Optional[str]) -> NumberFormat:
 def format_number(value: float, pattern: Optional[str] = None) -> str:
     """Format ``value`` with an Excel-like pattern using es_CO separators."""
     return get_number_format(pattern).format(value)
+
+
+def finite_number(value):
+    number = to_float(value)
+    return number if number is not None and math.isfinite(number) else None
 
 
 def to_float(value) -> Optional[float]:

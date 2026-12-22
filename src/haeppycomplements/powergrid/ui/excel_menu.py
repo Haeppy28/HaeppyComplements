@@ -39,6 +39,18 @@ def add_excel_menu(grid, menu, export):
         if key == "filtered" and paging.source == "external":
             action.setEnabled(grid.has_excel_provider())
     options.addSeparator()
+    modes_menu = options.addMenu("Valores de las celdas")
+    modes_menu.setObjectName(menu.objectName())
+    values = QActionGroup(modes_menu)
+    for mode, label in (("typed", "Valores tipados"), ("display", "Texto visible"),
+                        ("raw", "Valores originales")):
+        action = modes_menu.addAction(label)
+        values.addAction(action)
+        action.setCheckable(True)
+        action.setChecked(config.value_mode == mode)
+        action.triggered.connect(lambda checked, m=mode: update(value_mode=m))
+
+    options.addSeparator()
     for name, title, enabled in (
         ("include_multilevel_headers","Encabezados multinivel",grid.header_groups_visible()),
         ("include_conditional_formatting","Formato condicional",bool(grid.get_rules())),

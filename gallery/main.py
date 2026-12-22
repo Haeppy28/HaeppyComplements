@@ -18,6 +18,7 @@ from PySide6.QtWidgets import (
     QTabWidget, QVBoxLayout, QWidget, QMenu,
 )
 if __package__:
+    from .components.format_demo import build_format
     from .components.excel_demo import build_excel
     from .components.paging_demo import build_paging
     from .components.headers_demo import build_headers
@@ -27,6 +28,7 @@ if __package__:
     from .components.conditional_demo import build_demo as build_conditional
     from .components.powergrid_demo import build_demo
 else:
+    from components.format_demo import build_format
     from components.excel_demo import build_excel
     from components.paging_demo import build_paging
     from components.headers_demo import build_headers
@@ -56,7 +58,7 @@ def panel(parent, horizontal=False, padding=16, style=""):
 
 
 class Gallery(QWidget):
-    def __init__(self, conditional=False, views=False, groups=False, frozen=False, headers=False, paging=False, excel=False):
+    def __init__(self, conditional=False, views=False, groups=False, frozen=False, headers=False, paging=False, excel=False, formatting=False):
         super().__init__()
         self.setWindowTitle("HaeppyComplements Gallery")
         self.resize(1232, 784)
@@ -102,7 +104,7 @@ class Gallery(QWidget):
         """)
         main.addWidget(tabs, 1)
         self.tabs = tabs
-        self._show_demo(8 if excel else 7 if paging else 6 if headers else 5 if frozen else 4 if groups else 3 if views else 2 if conditional else 1)
+        self._show_demo(9 if formatting else 8 if excel else 7 if paging else 6 if headers else 5 if frozen else 4 if groups else 3 if views else 2 if conditional else 1)
 
     def _choose_demo(self, event):
         menu = QMenu(self)
@@ -114,8 +116,11 @@ class Gallery(QWidget):
         headers = menu.addAction("PG-06 · Encabezados multinivel")
         paging = menu.addAction("PG-07 · Paginación y carga diferida")
         excel = menu.addAction("PG-08 · Exportación avanzada a Excel")
+        formatting = menu.addAction("PG-09 · Formato y ordenamiento")
         action = menu.exec(event.globalPosition().toPoint())
-        if action == excel:
+        if action == formatting:
+            self._show_demo(9)
+        elif action == excel:
             self._show_demo(8)
         elif action == paging:
             self._show_demo(7)
@@ -135,6 +140,7 @@ class Gallery(QWidget):
         if getattr(self, "excel_demo", None):
             self.excel_demo.dismiss()
             self.excel_demo = None
+        self.format_demo = None
         while self.tabs.count():
             page = self.tabs.widget(0)
             self.tabs.removeTab(0)
@@ -143,7 +149,7 @@ class Gallery(QWidget):
         preview = QWidget()
         self.tabs.addTab(preview, "Vista previa")
         builder = {1: build_demo, 2: build_conditional, 3: build_views, 4: build_groups, 5: build_frozen,
-                   6: build_headers, 7: build_paging, 8: build_excel}[number]
+                   6: build_headers, 7: build_paging, 8: build_excel, 9: build_format}[number]
         builder(self, self.tabs, preview, panel, label)
 
 
@@ -157,7 +163,7 @@ if __name__ == "__main__":
     app.setFont(font)
     window = Gallery(conditional="--pg02" in sys.argv, views="--pg03" in sys.argv, groups="--pg04" in sys.argv,
                      frozen="--pg05" in sys.argv, headers="--pg06" in sys.argv, paging="--pg07" in sys.argv,
-                     excel="--pg08" in sys.argv)
+                     excel="--pg08" in sys.argv, formatting="--pg09" in sys.argv)
     if CAPTURE:
         window.setAttribute(Qt.WidgetAttribute.WA_DontShowOnScreen)
     window.show()

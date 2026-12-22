@@ -141,10 +141,10 @@ def _text_builder(base: str, value: str) -> Callable:
     return build
 
 
-def _typed_builder(base: str, value: str, col_type: str) -> Callable:
+def _typed_builder(base: str, value: str, col_type: str, parser=parse_number) -> Callable:
     """eq / gt / ge / lt / le against a single typed value."""
     if col_type == "number":
-        number = parse_number(value)
+        number = parser(value)
         if number is None:
             return lambda c: _never
         if base == "eq":
@@ -205,10 +205,10 @@ def _typed_builder(base: str, value: str, col_type: str) -> Callable:
     return build
 
 
-def _between_builder(values: List[str], col_type: str) -> Callable:
+def _between_builder(values: List[str], col_type: str, parser=parse_number) -> Callable:
     a, b = values
     if col_type == "number":
-        na, nb = parse_number(a), parse_number(b)
+        na, nb = parser(a), parser(b)
         if na is None or nb is None:
             return lambda c: _never
         lo, hi = (na, nb) if na <= nb else (nb, na)
@@ -237,7 +237,7 @@ def _between_builder(values: List[str], col_type: str) -> Callable:
 
 
 def compile_filter(operator: str, text: str, col_type: str = "text",
-                   fmt: Optional[str] = None) -> CompiledFilter:
+                   fmt: Optional[str] = None, *, parser=parse_number) -> CompiledFilter:
     """Parse a filter once.  ``fmt`` is reserved for future typed parsing."""
     op = normalize_operator(operator)
     if op not in OPERATOR_CODES:
@@ -249,7 +249,7 @@ def compile_filter(operator: str, text: str, col_type: str = "text",
     if op == "between":
         if len(values) != 2:
             return CompiledFilter(op, text, True, False, None)
-        builder = _between_builder(values, col_type)
+        builder = _between_builder(values, col_type, parser)
         return CompiledFilter(op, text, False, True, builder)
 
     negative = op in NEGATIVE_OPERATORS
@@ -257,7 +257,7 @@ def compile_filter(operator: str, text: str, col_type: str = "text",
     if base in ("contains", "starts", "ends"):
         singles = [_text_builder(base, v) for v in values]
     else:
-        singles = [_typed_builder(base, v, col_type) for v in values]
+        singles = [_typed_builder(base, v, col_type, parser) for v in values]
 
     def builder(cache):
         fns = [b(cache) for b in singles]

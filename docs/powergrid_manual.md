@@ -1050,3 +1050,136 @@ hilo de trabajo. No accedas a widgets desde esas funciones. A partir de
 2.000 registros el escritor emite filas de forma incremental. Los registros
 y las estructuras de cálculo se mantienen en memoria para procesar grupos,
 filtros y resúmenes. El consumo depende del tamaño del resultado.
+
+<a id="pg-09"></a>
+## PG-09 · Formato y ordenamiento independientes
+
+Ejecuta `python gallery/main.py --pg09` desde la raíz del repositorio.
+La Gallery muestra las columnas auxiliares «Texto del archivo» y «Valor de orden»
+para facilitar la comparación. En tu aplicación basta una sola columna.
+
+### Importes de un archivo
+
+```python
+from haeppycomplements.powergrid import ColumnDef, PowerGrid
+
+# Con una QApplication activa.
+grid = PowerGrid([
+    ColumnDef("id", "Movimiento", is_key=True),
+    ColumnDef("valor", "Importe", type="number", preserve_display=True,
+              editable=True, summary="sum"),
+], editable=True, track_changes=True, summary=True)
+
+grid.formattingError.connect(
+    lambda clave, columna, operacion, mensaje: print(clave, columna, operacion, mensaje))
+grid.set_rows([[1, "10.00"], [2, "(200.00)"], [3, "2.00"], [4, "1,500.50"]])
+grid.sort_by("valor", "asc")
+assert [fila[0] for fila in grid.visible_rows()] == [2, 3, 1, 4]
+assert grid.current_value(2, "valor") == "(200.00)"
+assert grid.display_value(2, "valor") == "(200.00)"
+assert grid.interpreted_value(2, "valor") == -200
+assert grid.sort_value(2, "valor") == -200
+```
+
+Lee los importes como cadenas si debes conservar los separadores, espacios
+y ceros finales. Si el lector de archivos ya convirtió `"2.00"` a `2.0`,
+PowerGrid no puede reconstruir la escritura perdida. Un patrón `format`
+continúa controlando el formato numérico nativo, incluidos los resúmenes.
+
+### Opciones de ColumnDef
+
+| Opción | Uso |
+|---|---|
+| `value_parser` | Recibe el dato original. Para una columna numérica debe devolver un número finito. También interpreta los límites de los filtros numéricos. |
+| `display_formatter` | Recibe el valor interpretado y devuelve el texto de la celda. Tiene prioridad sobre `preserve_display`. |
+| `preserve_display` | Si es verdadero, conserva la escritura del dato original. Por defecto es falso. |
+| `sort_key` | Recibe el valor interpretado y devuelve una clave comparable. Una clave `None` queda al final en ambos sentidos. |
+
+Las tres funciones son opcionales y reciben un argumento. Se calculan al cargar
+o modificar los datos. Al cambiar la configuración de una columna ya cargada,
+vuelve a cargar las filas y reaplica los filtros correspondientes. Antes de
+reemplazar filas guarda o revierte las ediciones pendientes.
+
+### Punto decimal y formato contable
+
+De forma predeterminada, `1.500` representa mil quinientos. Para archivos
+con punto decimal y coma de miles, puedes indicar el convenio de forma explícita.
+Este ejemplo admite paréntesis para negativos y rechaza agrupaciones incorrectas.
+
+```python
+import re
+from decimal import Decimal
+from haeppycomplements.powergrid import ColumnDef
+
+def importe_ingles(raw):
+    if not isinstance(raw, str):
+        return raw
+    texto = raw.strip()
+    negativo = texto.startswith("(") and texto.endswith(")")
+    if negativo:
+        texto = texto[1:-1]
+    if not re.fullmatch(r"[+-]?(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:[.][0-9]+)?", texto):
+        raise ValueError("Importe inválido")
+    if negativo and texto.startswith(("+", "-")):
+        raise ValueError("Se recibieron dos signos")
+    valor = Decimal(texto.replace(",", ""))
+    return -valor if negativo else valor
+
+def contable(valor):
+    return f"({abs(valor):,.2f})" if valor < 0 else f"{valor:,.2f}"
+
+importe = ColumnDef("valor", type="number", value_parser=importe_ingles,
+                    display_formatter=contable, summary="sum")
+prioridad = ColumnDef("prioridad", sort_key={"Alta": 1, "Media": 2, "Baja": 3}.get)
+```
+
+En este ejemplo `1.500` se interpreta como 1,5 y se muestra como `1.50`.
+Para mostrar `1.500`, sustituye `display_formatter=contable` por
+`preserve_display=True`. La caché numérica de PowerGrid trabaja con
+`float`. El valor de origen queda disponible para cálculos externos de precisión exacta.
+
+### Edición, errores y cálculos
+
+- Con `preserve_display` o `value_parser`, el editor de texto recibe el dato
+  original. Al confirmar una entrada válida se conserva lo escrito. El seguimiento
+  registra el cambio de origen y permite revertirlo. Los límites y el validador
+  reciben el importe interpretado. `max_length` mide el texto de origen cuando se conserva.
+- Conecta `formattingError(clave, columna, operación, mensaje)` antes de
+  `set_rows()` para recibir también los errores de carga. La operación puede ser
+  `value_parser`, `display_formatter` o `sort_key`. La clave es `None` en
+  errores de filtro o incompatibilidad entre claves. Los vacíos no ejecutan callbacks.
+- Un importe inválido recibido se muestra como llegó y queda fuera del cálculo.
+  Una edición inválida no sustituye el último valor válido. Si falla el formateador,
+  se muestra el original. Si falla la clave, esa fila queda al final. Si las claves
+  no son comparables entre sí, se mantiene el orden de entrada.
+- Los filtros de texto y por valores y el portapapeles usan la presentación.
+  Los operadores numéricos, reglas condicionales, sumas y subtotales usan
+  el importe interpretado. Los grupos conservan la identidad del dato original.
+  Las filas con el mismo valor de orden mantienen su orden relativo.
+- Las vistas guardan filtros y orden. Declara las funciones en el código de la
+  aplicación cada vez que crees la tabla. Con datos externos, el proveedor debe
+  aplicar el mismo criterio a la consulta completa antes de paginar. Para exportar
+  todos los registros externos, usa funciones independientes de los widgets.
+
+### Elegir qué recibe Excel
+
+En **Opciones de Excel → Valores de las celdas**, selecciona la modalidad.
+Para una sola exportación, usa la opción `value_mode` de PG-08.
+
+```python
+from haeppycomplements.powergrid import ExcelExportConfig
+
+grid.export_excel("movimientos.xlsx", config=ExcelExportConfig(
+    scope="filtered", value_mode="display", open_file=False))
+```
+
+| Modo | Origen `"(200.00)"` presentado como `"COP -200"` | Resúmenes |
+|---|---|---|
+| `typed` (predeterminado) | Número `-200` | Fórmulas cuando están disponibles |
+| `display` | Texto `COP -200` | Texto formateado |
+| `raw` | Texto original `(200.00)` | Resultados calculados |
+
+Los modos `display` y `raw` conservan el resultado visual de las reglas sin
+agregar reglas numéricas dinámicas sobre textos. Las cadenas que comienzan
+por `=` siguen siendo texto. Las fórmulas de los totales solo se generan
+en modo `typed`, para evitar sumar representaciones textuales.

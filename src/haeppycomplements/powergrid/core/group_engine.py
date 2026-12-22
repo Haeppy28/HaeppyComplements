@@ -4,6 +4,7 @@ from dataclasses import replace
 
 from PySide6.QtGui import QColor, QIcon
 
+from .value_formatter import ordered
 from .group_types import GroupConfig, GroupInfo, GroupLevel, GroupStyle
 from ..features.group_summaries import group_summaries
 from ..features.summaries import allowed_ops
@@ -139,8 +140,8 @@ class GroupEngine:
             cache = model.cache(col).sort
             def sort_key(k):
                 return cache[buckets[k][0]]
-            keys = sorted((k for k in buckets if sort_key(k) is not None),
-                          key=sort_key, reverse=level.order == "desc")
+            keys = ordered([k for k in buckets if sort_key(k) is not None], sort_key,
+                           level.order == "desc", level.column, model.formattingError.emit)
             keys.extend(k for k in buckets if sort_key(k) is None)
         self.children[parent] = []
         for value in keys:

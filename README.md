@@ -7,6 +7,11 @@ El primer componente es **PowerGrid**, una tabla avanzada con filtros en el
 encabezado, resumenes, subtablas con *lazy loading*, exportacion a Excel y estilos
 intercambiables en caliente.
 
+Prueba el [formato y ordenamiento independientes](docs/powergrid_manual.md#pg-09)
+con `python gallery/main.py --pg09`. Para ordenar y sumar importes conservando la
+escritura del archivo, usa `ColumnDef("valor", type="number", preserve_display=True)`.
+En Excel puedes elegir entre valores tipados, texto visible y datos originales.
+
 Prueba la [exportación avanzada a Excel](docs/powergrid_manual.md#pg-08)
 con `python gallery/main.py --pg08`. Elige el tema y usa **Opciones de Excel**
 en el menú de la tabla. Requiere el extra `excel`.

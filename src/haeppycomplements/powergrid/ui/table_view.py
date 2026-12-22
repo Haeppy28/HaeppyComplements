@@ -96,6 +96,7 @@ class PowerGrid(QWidget):
     position).
     """
 
+    formattingError = Signal(object, str, str, str)
     cellChanged = Signal(object, str, object, object)
     rowModified = Signal(object, bool)
     changesChanged = Signal(int, int)
@@ -271,6 +272,7 @@ class PowerGrid(QWidget):
 
         self._model = TableModel(self._columns, None, self, track_changes=track_changes,
                                  validate_on_edit=validate_on_edit)
+        self._model.formattingError.connect(self.formattingError)
         self._model.cellChanged.connect(self.cellChanged)
         self._model.rowModified.connect(self.rowModified)
         self._model.changesChanged.connect(self.changesChanged)
@@ -896,6 +898,16 @@ class PowerGrid(QWidget):
     def is_cell_modified(self, key, column):
         return column in self._model.tracker.originals.get(key, {})
 
+    def interpreted_value(self, key, column):
+        """Parsed value of a loaded cell, or its source value for legacy columns."""
+        return self._model.interpreted(self._source_index(key), self._col(column))
+
+    def display_value(self, key, column):
+        return self._cell_text(self._source_index(key), self._col(column))
+
+    def sort_value(self, key, column):
+        return self._model.cache(self._col(column)).sort[self._source_index(key)]
+
     def current_value(self, key, column):
         if self._paging and self._paging.external:
             return self._model._extract(self._model.pending_row(key))[self._col(column)]
@@ -1161,10 +1173,12 @@ class PowerGrid(QWidget):
             if text == "":
                 has_empty = True
             elif text not in seen:
-                seen[text] = cache.sort[r] if cache.sort[r] is not None else cache.folded[r]
+                seen[text] = cache.sort[r]
         try:
-            values = sorted(seen, key=seen.__getitem__)
-        except TypeError:
+            values = sorted((v for v in seen if seen[v] is not None), key=seen.__getitem__)
+            values.extend(v for v in seen if seen[v] is None)
+        except Exception as exc:
+            self.formattingError.emit(None, self._columns[col].key, "sort_key", str(exc))
             values = sorted(seen)
         if has_empty:
             values.append(EMPTY_LABEL)

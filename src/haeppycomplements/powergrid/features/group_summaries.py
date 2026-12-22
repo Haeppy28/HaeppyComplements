@@ -9,7 +9,14 @@ def group_summaries(model, columns, operations, rows, path, report):
         definition = model.get_column(col)
         try:
             if callable(operation):
-                value = operation([model.row_object(i) for i in rows])
+                # User aggregates retain the original record shape, with parsed amounts.
+                records = [model.row_object(i) for i in rows]
+                if definition.custom_values:
+                    from copy import copy
+                    from ..core.paging_edits import write_value
+                    records = [write_value(copy(obj), key, col, model.interpreted(i, col))
+                               for obj, i in zip(records, rows)]
+                value = operation(records)
             else:
                 value = raw_summary(operation, definition, model.cache(col), rows)
             labels[key] = format_summary(operation, definition, value)

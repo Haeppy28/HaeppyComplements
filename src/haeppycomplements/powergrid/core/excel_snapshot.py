@@ -4,7 +4,7 @@ from types import SimpleNamespace
 
 from .conditional_engine import ConditionalEngine
 from .group_engine import GroupEngine
-from .model import TableModel
+from .model import ColumnCache, TableModel
 from .paging_query import criteria
 from .theme import load_style
 
@@ -38,6 +38,8 @@ class ExcelSnapshot:
         self.external = bool(config.scope == "filtered" and manager and manager.external)
         self.records = []
         self.pending = {}
+        self.prepared = {}
+        self.report_format_error = grid.formattingError.emit if self.external else None
         if self.external:
             model = grid.model
             if model.tracker.enabled:
@@ -52,11 +54,22 @@ class ExcelSnapshot:
         if config.scope == "filtered" and manager and self.paging.mode != "none":
             ids = manager.all_rows
         self.records = [copy(grid.model.row_object(i)) for i in ids]
+        # Snapshot the exact rendered values. Local callbacks may depend on UI state.
+        for i, column in enumerate(self.columns):
+            if column.custom_values:
+                source = grid.model.cache(i)
+                target = self.prepared[i] = ColumnCache()
+                for field in ColumnCache.__slots__:
+                    values = getattr(source, field)
+                    setattr(target, field, [values[r] for r in ids])
         if self.grouping:
             self.group_order = deepcopy(grid._groups.order)
 
     def prepare(self):
-        self.model = TableModel(self.columns, self.records)
+        self.model = TableModel(self.columns)
+        if self.report_format_error:
+            self.model.formattingError.connect(self.report_format_error)
+        self.model.set_rows(self.records, prepared=self.prepared)
         self.conditional = ConditionalEngine(self._key_index, calculation_error)
         self.conditional.install(self.rules)
         self.ids = range(len(self.records))

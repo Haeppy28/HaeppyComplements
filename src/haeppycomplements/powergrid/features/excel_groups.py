@@ -2,7 +2,7 @@
 from openpyxl.cell import WriteOnlyCell
 from openpyxl.utils import get_column_letter
 from PySide6.QtGui import QColor
-from .summaries import raw_summary
+from .summaries import raw_summary, format_summary
 from .excel_styles import paint, literal
 
 
@@ -79,7 +79,12 @@ def aggregate(ws, snap, row, kind, path, ranges, spans):
             literal(cell,title)
         elif key in values:
             op = ops[key]
-            literal(cell,values[key])
+            if snap.config.value_mode == "display":
+                literal(cell, format_summary(op, col, values[key]))
+                continue
+            literal(cell, values[key])
+            if snap.config.value_mode == "raw":
+                continue
             if col.type == "number" and op not in ("count","distinct"):
                 cell.number_format = col.effective_format or "General"
             if complete and isinstance(op,str) and values[key] is not None:

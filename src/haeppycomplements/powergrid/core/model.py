@@ -17,6 +17,7 @@ from PySide6.QtCore import QAbstractTableModel, QModelIndex, Qt, Signal
 from PySide6.QtGui import QBrush, QColor
 
 from .change_tracker import ChangeTracker
+from .value_formatter import formatted_cell, interpret
 from .validation import validate, empty
 from .column_def import ColumnDef
 from .filters import fold
@@ -33,10 +34,13 @@ BADGE_ROLE = Qt.ItemDataRole.UserRole + 2    # (label, role) of a badge cell
 RAW_ROLE = Qt.ItemDataRole.UserRole + 3      # original cell value
 
 
+_INVALID = object()
+
+
 class ColumnCache:
     """Parallel lists, indexed by source row, for one column."""
 
-    __slots__ = ("display", "folded", "num", "day", "sort")
+    __slots__ = ("display", "folded", "num", "day", "sort", "parsed")
 
     def __init__(self):
         self.display: List[str] = []
@@ -44,6 +48,7 @@ class ColumnCache:
         self.num: List[Optional[float]] = []
         self.day: List[Optional[int]] = []
         self.sort: List[Any] = []
+        self.parsed = []
 
 
 def _text_cell(value):
@@ -93,6 +98,7 @@ def _make_cell_builder(col: ColumnDef) -> Callable:
 class TableModel(QAbstractTableModel):
     """Source model of the grid."""
 
+    formattingError = Signal(object, str, str, str)
     cellChanged = Signal(object, str, object, object)
     rowModified = Signal(object, bool)
     changesChanged = Signal(int, int)
@@ -143,18 +149,43 @@ class TableModel(QAbstractTableModel):
             return vals
         return [getattr(row, k, None) for k in self._keys]
 
-    def _build_caches(self):
+    def _block(self, i, values, start=0):
+        column = self._columns[i]
+        build = self._builders[i]
+        if not column.custom_values:
+            return [build(row[i]) for row in values]
+        result = []
+        for pos, row in enumerate(values, start):
+            key = row[self._key_col] if self._key_col is not None else pos
+            if self.tracker.enabled and self._key_col is None and pos < len(self._ids):
+                key = self._ids[pos]
+            value = self.parse_value(i, row[i], key)
+            result.append(formatted_cell(column, build, row[i], value, key, self.formattingError.emit))
+        return result
+
+    def parse_value(self, col, raw, key=None):
+        return interpret(self._columns[col], raw, key, self.formattingError.emit)
+
+    def interpreted(self, row, col):
+        parsed = self._caches[col].parsed
+        return parsed[row] if parsed else self._values[row][col]
+
+    def interpreted_row(self, row):
+        return {name: self.interpreted(row, col) for col, name in enumerate(self._keys)}
+
+    def _build_caches(self, prepared=None):
         values = self._values
-        for ci, build in enumerate(self._builders):
+        for ci in range(len(self._builders)):
+            if prepared and ci in prepared:
+                self._caches[ci] = prepared[ci]
+                continue
             cache = ColumnCache()
-            cells = [build(v[ci]) for v in values]
-            if cells:
-                disp, folded, num, day, srt = (list(t) for t in zip(*cells))
-                cache.display, cache.folded, cache.num = disp, folded, num
-                cache.day, cache.sort = day, srt
+            cells = self._block(ci, values)
+            for attr, items in zip(ColumnCache.__slots__, zip(*cells)):
+                setattr(cache, attr, list(items))
             self._caches[ci] = cache
 
-    def set_rows(self, rows):
+    def set_rows(self, rows, *, prepared=None):
         """Replace all rows (resets the model)."""
         data = list(rows or [])
         values = [self._extract(r) for r in data]
@@ -171,7 +202,7 @@ class TableModel(QAbstractTableModel):
         self._positions = {k: i for i, k in enumerate(ids)}
         self._next_id = len(data)
         self.tracker = ChangeTracker(self.tracker.enabled)
-        self._build_caches()
+        self._build_caches(prepared)
         self.endResetModel()
         self.clear_errors()
         for key in old_keys:
@@ -184,7 +215,8 @@ class TableModel(QAbstractTableModel):
         data = edits.prepare(self, records, append)
         values = [self._extract(r) for r in data]
         ids = [v[self._key_col] for v in values] if self.tracker.enabled else []
-        cells = [[build(row[i]) for row in values] for i, build in enumerate(self._builders)]
+        offset = len(self._rows) if append else 0
+        cells = [self._block(i, values, offset) for i in range(len(self._builders))]
         self.page_edits = edits
         start = len(self._rows) if append else 0
         if append and not data:
@@ -228,7 +260,10 @@ class TableModel(QAbstractTableModel):
         self.beginResetModel()
         self._rows.append(row)
         self._values.append(values)
-        self._build_caches()
+        for col, cache in enumerate(self._caches):
+            cell = self._block(col, [values], len(self._rows) - 1)[0]
+            for attr, item in zip(ColumnCache.__slots__, cell):
+                getattr(cache, attr).append(item)
         self.endResetModel()
 
     def remove_row(self, source_row: int) -> bool:
@@ -253,7 +288,11 @@ class TableModel(QAbstractTableModel):
             self._positions = {k: i for i, k in enumerate(self._ids)}
         del self._rows[source_row]
         del self._values[source_row]
-        self._build_caches()
+        for cache in self._caches:
+            for attr in ColumnCache.__slots__:
+                items = getattr(cache, attr)
+                if items:
+                    del items[source_row]
         self.endResetModel()
         return True
 
@@ -363,6 +402,9 @@ class TableModel(QAbstractTableModel):
 
     def _edit_value(self, row, col):
         value = self._values[row][col]
+        column = self._columns[col]
+        if column.preserve_display or column.value_parser:
+            return "" if value is None else str(value)
         if col in self.number_cols:
             num = to_float(value)
             if num is None:
@@ -405,7 +447,7 @@ class TableModel(QAbstractTableModel):
             return False
         if col in self.checkbox_cols and not column.checkable:
             return False
-        return column.editable_if is None or bool(column.editable_if(self.row_dict(row)))
+        return column.editable_if is None or bool(column.editable_if(self.interpreted_row(row)))
 
     def _notify_counts(self):
         self.changesChanged.emit(len(self.tracker.originals), self.tracker.count)
@@ -426,7 +468,7 @@ class TableModel(QAbstractTableModel):
         key = self.row_key(row)
         pair = key, column.key
         error = validate(column, key, raw, new,
-                         self.row_dict(row) if column.validator else {},
+                         self.interpreted_row(row) if column.validator else {},
                          invalid=new is _INVALID)
         if error is None:
             if self.errors:
@@ -443,7 +485,12 @@ class TableModel(QAbstractTableModel):
         pair = self.row_key(row), self._keys[col]
         attempt = pair in self._attempts
         raw = self.errors[pair].value if attempt else self._values[row][col]
-        value = self._coerce(col, row, raw) if attempt or not empty(raw) else raw
+        if not attempt and self._columns[col].custom_values:
+            value = self.interpreted(row, col)
+            if value is None and not empty(raw):
+                value = _INVALID
+        else:
+            value = self._coerce(col, row, raw) if attempt or not empty(raw) else raw
         return self._check(row, col, raw, value, attempt)
 
     def setData(self, index, value, role=Qt.ItemDataRole.EditRole):
@@ -469,13 +516,16 @@ class TableModel(QAbstractTableModel):
                 return False
         elif self.errors:
             self._clear((self.row_key(row), self._keys[col]))
+        column = self._columns[col]
+        if column.preserve_display or column.value_parser:
+            return self._commit(row, col, raw, parsed=new)
         return self._commit(row, col, new)
 
-    def _commit(self, row, col, new):
+    def _commit(self, row, col, new, parsed=_INVALID):
         key = self.row_key(row)
         old = self._values[row][col]
         name = self._keys[col]
-        if not self._store(row, col, new):
+        if not self._store(row, col, new, parsed):
             return False
         if old == new:
             return True
@@ -525,6 +575,12 @@ class TableModel(QAbstractTableModel):
             self.changesReverted.emit(reverted)
 
     def _coerce(self, col, row, value):
+        column = self._columns[col]
+        if column.value_parser or column.preserve_display:
+            if empty(value):
+                return None
+            parsed = self.parse_value(col, value, self.row_key(row))
+            return parsed if parsed is not None else _INVALID
         if col in self.number_cols:
             try:
                 num = to_float(value)
@@ -544,9 +600,17 @@ class TableModel(QAbstractTableModel):
             return d
         return value
 
-    def _store(self, row, col, new):
-        """Write ``new`` to the original row object and refresh the caches."""
-        cells = self._builders[col](new)
+    def _store(self, row, col, new, parsed=_INVALID):
+        """Write the original representation and update its derived values."""
+        column = self._columns[col]
+        if column.custom_values:
+            key = self.row_key(row)
+            if parsed is _INVALID:
+                parsed = self.parse_value(col, new, key)
+            cells = formatted_cell(column, self._builders[col], new, parsed, key,
+                                   self.formattingError.emit)
+        else:
+            cells = self._builders[col](new)
         obj = self._rows[row]
         key = self._keys[col]
         if isinstance(obj, dict):
@@ -571,6 +635,8 @@ class TableModel(QAbstractTableModel):
         cache = self._caches[col]
         cache.display[row], cache.folded[row], cache.num[row] = cells[0], cells[1], cells[2]
         cache.day[row], cache.sort[row] = cells[3], cells[4]
+        if column.custom_values:
+            cache.parsed[row] = cells[5]
         return True
 
     def set_all_checkbox(self, col: int, checked: bool) -> bool:
@@ -588,6 +654,3 @@ class TableModel(QAbstractTableModel):
             bottom = self.index(len(self._values) - 1, col)
             self.dataChanged.emit(top, bottom, [Qt.ItemDataRole.CheckStateRole])
         return changed
-
-
-_INVALID = object()

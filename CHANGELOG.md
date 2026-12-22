@@ -6,6 +6,10 @@ Las notas de version de HaeppyComplements siguen
 
 ## Sin publicar
 
+## [2.1.0] - 2026-12-22
+
+[Guía de actualización y ejemplos de PowerGrid](docs/guia_haeppycomplements_2_1_0.md)
+
 ### Añadido
 
 - PG-08 incorpora `ExcelExportConfig`, opciones en el menú, estilos de la vista,

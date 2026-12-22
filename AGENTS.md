@@ -66,3 +66,7 @@
 - PG-08 debe abrir el libro al guardar por defecto y reflejar la agrupación de la tabla. Sin agrupación activa, conservar el orden de detalle sin insertar grupos ni subtotales.
 - PG-08 conserva el selector de alcance del resumen y coloca las opciones de Excel en el menú de la tabla. Usar los colores del tema para la barra de resumen y las líneas horizontales, sin bordes verticales.
 - PG-08 debe obtener el estilo desde los tokens y las reglas activas de PowerGrid en el momento de exportar. El selector Claro, Oscuro y Personalizado pertenece a la maqueta de Gallery. Referencias en `prototypes/excel_preview.png` y `prototypes/excel_preview_dark.png`.
+
+## Versión 2.1.0
+
+- Publicación de PG-01 a PG-08 aprobada. Usar una única versión para el paquete y PowerGrid. Guía en `docs/guia_haeppycomplements_2_1_0.md`.

@@ -26,7 +26,7 @@ from .core.edit_types import CellChange, ValidationError
 from .core.column_def import ColumnDef
 from .ui.table_view import PowerGrid, PowerTableView
 
-__version__ = "2.0.0"
+from .. import __version__
 
 __all__ = ["ExcelExportConfig", "PowerGrid", "PowerTableView", "ColumnDef", "CellChange", "ValidationError",
            "PagingConfig", "PageCacheConfig", "PageRequest", "PageResult", "PageInfo",

@@ -338,7 +338,10 @@ class GridDelegate(QStyledItemDelegate):
             d = editor.date()
             model.setData(index, date(d.year(), d.month(), d.day()))
         elif isinstance(editor, QLineEdit):
-            model.setData(index, editor.text().strip())
+            column = self._model_column(index)
+            raw = editor.text()
+            model.setData(index, raw if column and (column.preserve_display or column.value_parser)
+                          else raw.strip())
         elif isinstance(editor, QComboBox):
             model.setData(index, editor.currentText())
         else:

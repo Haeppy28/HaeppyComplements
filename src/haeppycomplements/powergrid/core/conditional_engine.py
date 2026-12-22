@@ -86,13 +86,13 @@ class ConditionalEngine:
         def read(key):
             if subtotals is not None:
                 return subtotals.get(key)
-            return model.get_raw_value(row, self.columns[key])
+            return model.interpreted(row, self.columns[key])
 
         value = read(rule.column)
         op = rule.operator
         try:
             if op == "custom":
-                return bool(rule.condition(value, dict(subtotals) if subtotals is not None else model.row_dict(row)))
+                return bool(rule.condition(value, dict(subtotals) if subtotals is not None else model.interpreted_row(row)))
             if op == "empty":
                 return empty(value)
             if op == "not_empty":

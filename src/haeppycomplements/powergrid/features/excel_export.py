@@ -37,6 +37,15 @@ def _cell_value(grid, src: int, col: int, cdef):
     model = grid.model
     cache = model.cache(col)
     raw = model.get_raw_value(src, col)
+    if grid.config.value_mode == "raw":
+        return raw, None, cdef.effective_alignment
+    if grid.config.value_mode == "display":
+        text = cache.display[src] or cdef.empty_text
+        if cdef.type == "checkbox":
+            text = "Verdadero" if raw else "Falso"
+        return text, None, cdef.effective_alignment
+    if cdef.custom_values:
+        raw = model.interpreted(src, col)
     if cdef.type == "checkbox":
         return ("Verdadero" if raw else "Falso"), None, "center"
     if cdef.type == "number":
@@ -55,6 +64,8 @@ def _cell_value(grid, src: int, col: int, cdef):
         if pure_date:
             return dt.date(), "DD/MM/YYYY", cdef.effective_alignment
         return dt, fmt, cdef.effective_alignment
+    if cdef.custom_values and raw is not None:
+        return raw, None, cdef.effective_alignment
     return cache.display[src], None, cdef.effective_alignment
 
 

@@ -18,6 +18,7 @@ from PySide6.QtCore import (
     QAbstractProxyModel, QModelIndex, QTimer, Qt, Signal,
 )
 
+from .value_formatter import ordered
 from .filters import CompiledFilter, compile_filter
 
 
@@ -177,7 +178,11 @@ class FilterProxyModel(QAbstractProxyModel):
         """
         model = self.sourceModel()
         cdef = model.get_column(col) if model is not None else None
-        compiled = compile_filter(operator, text, cdef.type if cdef else "text")
+        if cdef and cdef.value_parser and cdef.type == "number":
+            compiled = compile_filter(operator, text, cdef.type,
+                                      parser=lambda value: model.parse_value(col, value))
+        else:
+            compiled = compile_filter(operator, text, cdef.type if cdef else "text")
         if compiled.active:
             self._text_filters[col] = compiled
         else:
@@ -274,6 +279,8 @@ class FilterProxyModel(QAbstractProxyModel):
             if col == ignore_col:
                 continue
             marks = model.cache(col).sort
+            if model.get_column(col).custom_values:
+                marks = model.cache(col).parsed
             want = 1 if state else 0
             rows = [r for r in (range(n) if rows is None else rows) if marks[r] == want]
         return list(range(n)) if rows is None else rows
@@ -295,8 +302,12 @@ class FilterProxyModel(QAbstractProxyModel):
         present = [r for r in rows if keys[r] is not None]
         empty = [r for r in rows if keys[r] is None]
         # list.sort with reverse=True keeps equal keys in their original order.
-        present.sort(key=keys.__getitem__,
-                     reverse=self._sort_order == Qt.SortOrder.DescendingOrder)
+        reverse = self._sort_order == Qt.SortOrder.DescendingOrder
+        column = model.get_column(self._sort_col)
+        if column.custom_values:
+            present = ordered(present, keys.__getitem__, reverse, column.key, model.formattingError.emit)
+        else:
+            present.sort(key=keys.__getitem__, reverse=reverse)
         return present + empty
 
     @property

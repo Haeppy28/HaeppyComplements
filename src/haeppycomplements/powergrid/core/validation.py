@@ -29,7 +29,8 @@ def validate(column, key, raw, value, row, invalid=False):
                 return error("maximum", f"El máximo es {column.maximum}.")
         except TypeError:
             return error("type", "Tipo incompatible con el límite.")
-        if column.max_length is not None and len(str(value)) > column.max_length:
+        length_value = raw if column.preserve_display else value
+        if column.max_length is not None and len(str(length_value)) > column.max_length:
             return error("max_length", f"Máximo {column.max_length} caracteres.")
     if column.validator:
         message = column.validator(value, {**row, column.key: value})

@@ -70,3 +70,8 @@
 ## Versión 2.1.0
 
 - Publicación de PG-01 a PG-08 aprobada. Usar una única versión para el paquete y PowerGrid. Guía en `docs/guia_haeppycomplements_2_1_0.md`.
+
+## PG-09 · Formato personalizado y ordenamiento independiente
+
+- Propuesta funcional y maqueta aprobadas. Conservar `prototypes/format_preview.py` y `prototypes/format_preview.png` como referencias. Plan técnico, listado de 33 archivos, señal `formattingError` y modos de Excel `typed`, `display` y `raw` aprobados. Entrega de PG-09 y publicación 2.2.0 aprobadas. Gallery con `--pg09`.
+- Opciones de ColumnDef: `preserve_display`, `display_formatter`, `sort_key` y `value_parser`. Conservar el comportamiento predeterminado. Los controles comparativos y la columna de valor de orden pertenecen a la demostración.

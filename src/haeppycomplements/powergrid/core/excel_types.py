@@ -17,8 +17,11 @@ class ExcelExportConfig:
     sheet_name: str = "Export"
     open_file: bool = True
     block_size: int = 1000
+    value_mode: str = "typed"
 
     def __post_init__(self):
+        if self.value_mode not in ("typed", "display", "raw"):
+            raise ValueError("Invalid Excel value_mode")
         if self.scope not in ("current", "loaded", "filtered"):
             raise ValueError("Invalid Excel scope")
         if (not self.sheet_name.strip() or len(self.sheet_name) > 31
@@ -28,7 +31,7 @@ class ExcelExportConfig:
         if type(self.block_size) is not int or self.block_size < 1:
             raise ValueError("Invalid Excel block size")
         for name, value in vars(self).items():
-            if name not in ("scope", "sheet_name", "block_size") and type(value) is not bool:
+            if name not in ("scope", "sheet_name", "block_size", "value_mode") and type(value) is not bool:
                 raise TypeError(name)
 
 

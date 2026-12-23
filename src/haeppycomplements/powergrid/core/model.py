@@ -547,7 +547,10 @@ class TableModel(QAbstractTableModel):
             self._notify_counts()
             self.changesAccepted.emit(keys)
 
-    def revert(self, keys, column=None):
+    def revert(self, keys=None, column=None):
+        # Qt calls revert() on Escape. Keep pending edits in other cells.
+        if keys is None:
+            return super().revert()
         reverted = []
         for key in keys:
             row = self.find_row_by_key(key)

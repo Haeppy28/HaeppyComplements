@@ -16,6 +16,8 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from shiboken6 import isValid
+
 from ..core import theme, view_state, view_serializer
 from ..core.view_manager import ViewManager
 from ..core.column_def import ColumnDef, SUMMARY_OPS
@@ -1877,6 +1879,9 @@ class PowerGrid(QWidget):
     # Events
     # ==================================================================
     def eventFilter(self, obj, event):
+        # The viewport can still emit events during table destruction.
+        if not isValid(self._table):
+            return False
         if (self._frozen and event.type() == QEvent.Type.KeyPress
                 and obj in (self._table, self._frozen_view)
                 and event.key() in (Qt.Key_Left, Qt.Key_Right, Qt.Key_Tab, Qt.Key_Backtab)

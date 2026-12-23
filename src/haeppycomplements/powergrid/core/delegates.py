@@ -314,6 +314,10 @@ class GridDelegate(QStyledItemDelegate):
             return editor
         return super().createEditor(parent, option, index)
 
+    def updateEditorGeometry(self, editor, option, index):
+        # The text rectangle excludes the horizontal padding of the cell.
+        editor.setGeometry(option.rect)
+
     def setEditorData(self, editor, index):
         if isinstance(editor, QDateEdit):
             value = index.data(Qt.ItemDataRole.EditRole)

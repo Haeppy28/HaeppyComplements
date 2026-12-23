@@ -6,6 +6,14 @@ Las notas de version de HaeppyComplements siguen
 
 ## Sin publicar
 
+## [2.2.1] - 2026-12-23
+
+### Correcciones de PowerGrid
+
+- Esc cancela la edición activa y conserva los demás cambios pendientes.
+- Los editores de texto y números ocupan toda la celda, incluido el espacio del relleno horizontal.
+- Al cerrar la ventana, el filtro de eventos evita acceder a una tabla que Qt ya destruyó.
+
 ## [2.2.0] - 2026-12-22
 
 [Guía de PG-09](docs/powergrid_manual.md#pg-09)

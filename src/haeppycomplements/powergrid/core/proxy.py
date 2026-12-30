@@ -347,3 +347,32 @@ class FilterProxyModel(QAbstractProxyModel):
                 self.changePersistentIndexList(old_persistent, new_persistent)
             self.layoutChanged.emit()
         self.refreshed.emit()
+
+
+def matching_values(proxy, col, empty_label, search_rows=None, remote=None):
+    """Use original rows (including other filters) before applying pagination."""
+    active = proxy.get_value_filter(col)
+    if proxy.get_text_filter(col) is None:
+        return None if active is None else {v or empty_label for v in active}
+    if remote is not None:
+        # A provider may offer distinct values from pages not present locally.
+        from .model import ColumnCache
+        from .filters import fold
+        from .formatting import parse_number, parse_date_period
+        model = proxy.sourceModel()
+        column = model.get_column(col)
+        cache = ColumnCache()
+        for value in remote:
+            text = "" if value == empty_label else str(value)
+            cache.folded.append(fold(text))
+            if column.type == "number":
+                cache.num.append(model.parse_value(col, text) if column.value_parser else parse_number(text))
+            if column.type in ("date", "datetime"):
+                period = parse_date_period(text)
+                cache.day.append(period[0] if period else None)
+        match = proxy.get_text_filter(col).matcher(cache)
+        return {value for i, value in enumerate(remote) if match(i)
+                and (active is None or ("" if value == empty_label else value) in active)}
+    display = proxy.sourceModel().cache(col).display
+    return {display[i] or empty_label for i in proxy.visible_source_rows()
+            if search_rows is None or i in search_rows}

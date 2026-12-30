@@ -28,6 +28,7 @@ class ExcelSnapshot:
         self.frozen = sum(grid.is_column_frozen(k) for k in self.keys)
         self.zebra = grid.zebra
         self.headers = deepcopy(grid._header_engine) if config.include_multilevel_headers else None
+        self.calculations = dict(grid._calculations) if config.include_summary and grid.summary_visible() else {}
         self.summary = (dict(grid._summary_ops) if config.include_summary and grid.summary_visible() else {})
         self.grouping = grid.get_grouping() if config.include_groups and grid.is_grouped() else None
         self.overrides = grid._groups.overrides.copy() if self.grouping else {}

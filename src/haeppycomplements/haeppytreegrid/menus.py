@@ -28,7 +28,7 @@ class Menus(ExcelMenu):
         menu.add_freeze_actions(self.can_freeze_until(c.key), bool(self.pinned))
         menu.act_freeze.triggered.connect(lambda:self.freeze_until(c.key))
         menu.act_unfreeze.triggered.connect(self.unfreeze_columns)
-        return menu
+        return clean(menu)
 
     def _column_menu(self,col,pos):
         self._popup = self.build_column_menu(col)
@@ -81,8 +81,10 @@ class Menus(ExcelMenu):
         menu.addAction("Ocultar casillas" if self.checks else "Mostrar casillas",
                        lambda:self.set_checkable(not self.checks))
         menu.addAction("Recargar datos",self.reloadRequested.emit)
-        return self._add_excel_menu(menu)
+        return clean(self._add_excel_menu(menu))
 
     def show_options_menu(self):
         self._popup = self.build_options_menu()
         self._popup.popup(self._anchor(self._popup))
+
+from ..powergrid.ui.menu_styles import clean

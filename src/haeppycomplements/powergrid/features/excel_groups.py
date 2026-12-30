@@ -29,7 +29,7 @@ def layout(snap, start):
             path = groups.row_paths[rows[part[0]-start][1]]
             for depth in range(1, len(path)+1):
                 spans[path[:depth]].append(part)
-    if snap.summary:
+    if snap.summary or snap.calculations:
         rows.append(("summary", ()))
     return rows, ranges, spans
 
@@ -45,6 +45,8 @@ def aggregate(ws, snap, row, kind, path, ranges, spans):
             if op:
                 j = snap._key_index[key]
                 values[key] = raw_summary(op, snap.columns[j], snap.model.cache(j), ids)
+        for key, calculation in snap.calculations.items():
+            values[key] = calculation.evaluate(values.get)
         bg, fg = t["summary_bg"], t["muted"]
         title = "Total general"
         parts = ranges
@@ -77,6 +79,14 @@ def aggregate(ws, snap, row, kind, path, ranges, spans):
               style.font_size*.75 if style else None)
         if key == label:
             literal(cell,title)
+        elif grand and key in snap.calculations:
+            calculation = snap.calculations[key]
+            if snap.config.value_mode == "display":
+                literal(cell, calculation.display(values[key]))
+            else:
+                literal(cell, values[key])
+                if snap.config.value_mode == "typed":
+                    cell.number_format = calculation.excel_format()
         elif key in values:
             op = ops[key]
             if snap.config.value_mode == "display":

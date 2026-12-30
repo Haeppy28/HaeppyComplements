@@ -19,3 +19,7 @@ def test_pick_operation(grid):
     menu=grid.build_summary_menu("amount")
     menu.summary_actions["max"].trigger()
     assert grid.summary_value("amount")=="20"
+
+
+def test_summary_menu_starts_with_operation(grid):
+    assert grid.build_summary_menu("amount").actions()[0].text() == "Ninguno"

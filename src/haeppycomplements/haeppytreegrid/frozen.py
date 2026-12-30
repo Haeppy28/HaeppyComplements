@@ -33,6 +33,7 @@ class FrozenColumns:
         left.setMinimumSectionSize(h.minimumSectionSize())
         left.options_button.hide()
         left.sortRequested.connect(self._sort_click)
+        left.bind_filters(self)
         left.contextRequested.connect(self._column_menu)
         left.sectionResized.connect(self.resize_left)
         left.sectionMoved.connect(self.move_left)

@@ -58,13 +58,31 @@ def capture(grid, cfg):
             collapsed=node.branch and not node.expanded, cells=cells,
             path=[p.text for p in parents] if depth else []))
     summary = []
+    summary_rows = grid._scope_rows
+    if grid._calculations and cfg.scope == "visible":
+        summary_rows = [m.positions[n] for n in nodes if not n.branch]
+    def operand(key):
+        op = grid.summary_op(key)
+        if not op:
+            return None
+        if grid.summary_scope().value == "provider":
+            return grid.provider_totals().get(key)
+        return raw_summary(op, grid.column_def(key), m.values.cache(grid._index[key]), summary_rows)
+
     if cfg.include_summary and grid.summary_visible():
         for key in keys:
             op = grid.summary_op(key)
             cdef = grid.column_def(key)
             value = fmt = None
-            if op:
-                value = raw_summary(op,cdef,m.values.cache(grid._index[key]),grid._scope_rows)
+            calculation = grid.summary_calculation(key)
+            if calculation:
+                value = calculation.evaluate(operand)
+                if cfg.value_mode == "display":
+                    value = calculation.display(value)
+                elif cfg.value_mode == "typed":
+                    fmt = calculation.excel_format()
+            elif op:
+                value = operand(key)
                 if grid.summary_scope().value=="provider":
                     value = grid.provider_totals().get(key)
                 if cfg.value_mode=="display":
@@ -78,7 +96,7 @@ def capture(grid, cfg):
         headers=HeaderEngine(header,grid.column_keys()) if header else None,
         columns=columns, keys=extra+keys, _key_index={k:i for i,k in enumerate(extra+keys)},
         widths=[150]*depth+[grid.column_width(k) for k in keys], frozen=grid.frozen_count()+depth,
-        depth=depth, rows=rows, summary=summary, expected=expected,
+        depth=depth, rows=rows, summary=summary, expected=expected, calculations=dict(grid._calculations),
         ops=[("custom" if callable(grid._aggregations.get(k)) else grid._aggregations.get(k)) for k in keys],
         types=[grid.column_def(k).type for k in keys],
         text=grid.theme.text if cfg.use_theme else "#193453", height=grid.theme.row_height)

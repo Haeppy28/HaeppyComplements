@@ -128,6 +128,9 @@ class ViewManager:
         state["columns"] = [existing.get(k, known[k]) for k in order]
         state["summary"] = {k: v for k, v in state["summary"].items() if k not in existing}
         state["summary"].update(saved.get("summary", {}))
+        state.pop("summary_calculations", None)
+        if saved.get("summary_calculations"):
+            state["summary_calculations"] = saved["summary_calculations"]
         state["version"] = max(3, saved["version"])
         state.pop("frozen_count", None)
         if saved["version"] >= 5 and "frozen_count" in saved:

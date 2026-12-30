@@ -90,7 +90,9 @@ class _GridTableView(QTableView):
         self.updateGeometries()
 
 
-class PowerGrid(QWidget):
+from ..features.summary_calculations import CalculatedSummaries
+
+class PowerGrid(CalculatedSummaries, QWidget):
     """Advanced table: filters in the header, summary bar, movable columns.
 
     See ``ColumnDef`` for the column options.  Rows may be dicts (by column
@@ -215,6 +217,7 @@ class PowerGrid(QWidget):
         self._user_tokens: Dict[str, str] = dict(tokens or {})
         self._tokens: Dict[str, str] = {}
         self._sort: Optional[Tuple[str, str]] = None
+        self._calculations = {}
         self._summary_ops: Dict[str, Optional[str]] = {}
         self._manual_filters: Dict[int, Tuple[str, str]] = {}
         self._pending_filter_cols: List[int] = []
@@ -354,6 +357,7 @@ class PowerGrid(QWidget):
         hdr.filterChanged.connect(self._on_filter_typed)
         hdr.filterApplied.connect(self._apply_filter)
         hdr.sortRequested.connect(self._on_header_clicked)
+        hdr.bind_filters(self)
         hdr.contextRequested.connect(self._show_column_menu)
         hdr.optionsClicked.connect(self.show_options_menu)
         hdr.checkAllRequested.connect(self._toggle_all_checked)
@@ -1186,17 +1190,24 @@ class PowerGrid(QWidget):
             values.append(EMPTY_LABEL)
         return values
 
+    def _has_value_filter(self, col):
+        return self._proxy.get_value_filter(col) is not None
+
     def build_value_filter_menu(self, col: int) -> ValueFilterMenu:
+        from ..core.proxy import matching_values
+        if self._pending_filter_cols:
+            self._filter_timer.stop()
+            self._apply_pending_filters()
         cdef = self._columns[col]
-        selected = self._proxy.get_value_filter(col)
-        if selected is not None:
-            selected = {EMPTY_LABEL if v == "" else v for v in selected}
+        values = self._value_filter_values(col)
+        remote = values if self._paging and self._paging.external else None
+        selected = matching_values(self._proxy, col, EMPTY_LABEL, remote=remote)
         menu = ValueFilterMenu(
-            col, cdef.title, self._value_filter_values(col), self,
+            col, cdef.title, values, self,
             selected_values=selected, col_type=cdef.type,
             date_format=cdef.effective_format if cdef.type == "date" else None)
         menu.valueFilterChanged.connect(self._on_value_filter)
-        menu.clearFilterRequested.connect(self.clear_column_value_filter)
+        menu.clearFilterRequested.connect(self.clear_column_filter)
         return menu
 
     def _open_value_filter(self, col: int):
@@ -1215,11 +1226,15 @@ class PowerGrid(QWidget):
         """Excel logic: all available values checked means no filter."""
         available = set(self._value_filter_values(col))
         chosen = set(selected_values)
-        if chosen == available:
-            self._proxy.set_value_filter(col, None)
-        else:
-            self._proxy.set_value_filter(
-                col, {"" if v == EMPTY_LABEL else v for v in chosen})
+        values = None if chosen == available else {"" if v == EMPTY_LABEL else v for v in chosen}
+        with self._proxy.batch_refresh():
+            if self._proxy.get_text_filter(col) is not None:
+                editor = self._header.editor(col)
+                if editor is not None:
+                    editor.clear()
+                self._manual_filters.pop(col, None)
+                self._proxy.set_text_filter(col, "contains", "")
+            self._proxy.set_value_filter(col, values)
         self.filtersChanged.emit()
 
     def clear_column_value_filter(self, col: int):
@@ -1584,6 +1599,7 @@ class PowerGrid(QWidget):
             log.warning("Summary %r is not available for column %r (%s)",
                         op, key, self._columns[col].type)
             return
+        self._calculations.pop(key, None)
         if op is None:
             self._summary_ops.pop(key, None)
         else:
@@ -1594,6 +1610,8 @@ class PowerGrid(QWidget):
     def summary_value(self, key: str) -> str:
         """Formatted value shown in the summary cell of ``key`` ("" if none)."""
         col = self._col(key)
+        if key in self._calculations:
+            return self._calculations[key].display(self.summary_raw_value(key))
         op = self._summary_ops.get(key)
         if not op:
             return ""
@@ -1604,6 +1622,22 @@ class PowerGrid(QWidget):
                                self._proxy.source_rows(), self._model.rowCount(),
                                self._proxy.has_active_filters())
 
+    def _calculation_changed(self):
+        self._update_summaries()
+        self._emit_state_changed()
+
+    def _raw_aggregate(self, key, op):
+        from ..features.summaries import raw_summary
+        col = self._col(key)
+        manager = self._paging
+        if manager and manager.config.summary_scope == "filtered":
+            if manager.external:
+                return manager.summaries.get(key)
+            rows = manager.all_rows
+        else:
+            rows = self._proxy.source_rows()
+        return raw_summary(op, self._columns[col], self._model.cache(col), rows)
+
     def _update_summaries(self):
         if self._proxy.batching:
             return
@@ -1611,9 +1645,8 @@ class PowerGrid(QWidget):
             return
         self._summary_bar.set_scope(self._paging_config)
         for col, cdef in enumerate(self._columns):
-            op = self._summary_ops.get(cdef.key)
-            self._summary_bar.set_cell(col, op, self.summary_value(cdef.key) if op else "")
-        self._relayout_summary()  # a cell may now run over its empty neighbours
+            self._render_summary(col, cdef.key)
+        self._relayout_summary()
 
     def _relayout_summary(self, *_args):
         if hasattr(self, "_summary_bar") and not self._summary_bar.isHidden():
@@ -1622,8 +1655,8 @@ class PowerGrid(QWidget):
     def build_summary_menu(self, key: str) -> QMenu:
         col = self._col(key)
         cdef = self._columns[col]
-        return build_summary_menu(self, cdef.title, cdef.type, self._summary_ops.get(key),
-                                  lambda op, k=key: self.set_summary(k, op))
+        return self._calculation_menu(build_summary_menu(self, cdef.title, cdef.type, self._summary_ops.get(key),
+                                  lambda op, k=key: self.set_summary(k, op)), key)
 
     def _on_summary_cell_clicked(self, col: int):
         cell = self._summary_bar.cells[col]
@@ -1657,7 +1690,7 @@ class PowerGrid(QWidget):
             menu.add_freeze_actions(self.can_freeze_until(key), bool(self._frozen))
             menu.act_freeze.triggered.connect(lambda: self.freeze_until(key))
             menu.act_unfreeze.triggered.connect(self.unfreeze_columns)
-        return menu
+        return clean(menu)
 
     def _show_column_menu(self, col: int, global_pos: QPoint):
         menu = self.build_column_menu(col)
@@ -1670,7 +1703,7 @@ class PowerGrid(QWidget):
 
     def show_options_menu(self):
         """Open the ▾ menu under the corner button."""
-        menu = build_options_menu(self, self)
+        menu = self.build_options_menu()
         self._options_popup = menu
         menu.popup(self._options_anchor(menu.sizeHint().width()))
 
@@ -1689,7 +1722,7 @@ class PowerGrid(QWidget):
         return ColumnsPanel(self, self)
 
     def build_options_menu(self) -> QMenu:
-        return build_options_menu(self, self)
+        return clean(build_options_menu(self, self))
 
     # ==================================================================
     # Copy and export
@@ -2162,3 +2195,5 @@ class PowerGrid(QWidget):
 
 # Alias kept for code that refers to the widget class by its 1.0 name.
 PowerTableView = PowerGrid
+
+from .menu_styles import clean

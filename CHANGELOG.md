@@ -4,7 +4,19 @@ Las notas de version de HaeppyComplements siguen
 [Keep a Changelog](https://keepachangelog.com/es/1.1.0/) y
 [SemVer](https://semver.org/lang/es/).
 
-## [2.3.0] - Preparada para publicación
+## [2.4.0] - Preparada para publicación
+
+### PowerGrid y HaeppyTreeGrid
+
+- PG-10 y HTG-07 incorporan resúmenes calculados con suma, resta, multiplicación y división. Las vistas guardan la configuración y Excel conserva el valor y el formato del resultado.
+- Cada celda de la barra de resumen conserva su ancho y puede configurarse en cualquier orden.
+- El filtro por valores preselecciona las coincidencias del encabezado. Aplicar sustituye el texto de esa columna y cancelar conserva la selección anterior.
+- El panel de valores recuerda su tamaño durante la sesión. Incluye casillas triestado, búsqueda y fechas agrupadas por año y mes.
+- Los encabezados muestran el acceso al menú, los filtros por valores activos y un botón de limpieza. La Gallery incorpora las opciones `--pg10` y `--htg07`.
+
+[Guía de uso de la versión 2.4.0](docs/ajustes_powergrid_treegrid.md)
+
+## [2.3.0] - Publicada
 
 ### HaeppyTree y HaeppyTreeGrid
 

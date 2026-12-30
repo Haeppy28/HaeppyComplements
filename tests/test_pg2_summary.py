@@ -79,12 +79,12 @@ def test_menu_options_per_type(qapp):
     def texts(menu):
         return [a.text() for a in menu.actions() if a.text()]
     num = g.build_summary_menu("n")
-    assert texts(num) == ["Resumen · Valor", "Ninguno", "Recuento", "Recuento de distintos",
-                          "Suma", "Promedio", "Mínimo", "Máximo"]
-    assert not num.actions()[0].isEnabled()
+    assert texts(num) == ["Ninguno", "Recuento", "Recuento de distintos",
+                          "Suma", "Promedio", "Mínimo", "Máximo", "Resumen calculado…"]
+    assert num.actions()[0].isEnabled()
     for key in ("d", "t"):
         m = g.build_summary_menu(key)
-        assert texts(m)[1:] == ["Ninguno", "Recuento", "Recuento de distintos", "Mínimo",
+        assert texts(m) == ["Ninguno", "Recuento", "Recuento de distintos", "Mínimo",
                                 "Máximo", "Suma y Promedio: solo números"]
         assert not m.actions()[-1].isEnabled()
     g.set_summary("n", "avg")
@@ -151,7 +151,7 @@ def test_summary_visibility_toggle(qapp):
     assert not g2.summary_visible() and not g2.summary_enabled()
 
 
-def test_summary_text_runs_over_empty_neighbour_cells(qapp):
+def test_summary_keeps_empty_neighbour_clickable(qapp):
     from haeppycomplements.powergrid import PowerGrid, ColumnDef
     cols = [ColumnDef("u", "Usuario", width=60), ColumnDef("n", "Nombre", width=200),
             ColumnDef("d", "Fecha", type="date", width=120, summary="max")]
@@ -164,8 +164,9 @@ def test_summary_text_runs_over_empty_neighbour_cells(qapp):
     g.set_filter("n", "contains", "ana")
     qapp.processEvents()
     bar = g._summary_bar
-    # "u" has text and "n" is empty, so the "u" cell spans both columns.
-    assert bar.cells[0].width() == 260
+    assert bar.cells[0].width() == 60
+    cell = bar.cells[1]
+    assert cell.parentWidget().childAt(cell.geometry().center()) is cell
     assert bar.cells[2].width() == 120
     g.close()
 

@@ -12,8 +12,11 @@ class SummaryScope(Enum):
     PROVIDER = "provider"
 
 
-class Summaries:
+from ..powergrid.features.summary_calculations import CalculatedSummaries
+
+class Summaries(CalculatedSummaries):
     def _init_summary(self, enabled):
+        self._calculations = {}
         self._summary_ops = {c.key:c.summary for c in self._columns}
         self._summary_bar = SummaryBar(len(self._columns),self)
         self.layout().addWidget(self._summary_bar)
@@ -41,14 +44,27 @@ class Summaries:
 
     def set_summary(self, key, op):
         check_operation(self.column_def(key),op)
+        self._calculations.pop(key, None)
         self._summary_ops[key] = op
         self._state_changed()
         self._summarize()
 
     def summary_op(self, key):
-        return self._summary_ops[key]
+        return self._summary_ops.get(key)
+
+    def _calculation_changed(self):
+        self._summarize()
+        self._state_changed()
+
+    def _raw_aggregate(self, key, op):
+        from ..powergrid.features.summaries import raw_summary
+        if self._scope == SummaryScope.PROVIDER:
+            return self._provider_totals.get(None, {}).get(key)
+        return raw_summary(op, self.column_def(key), self.model.values.cache(self._index[key]), self._scope_rows)
 
     def summary_value(self, key):
+        if key in self._calculations:
+            return self._calculations[key].display(self.summary_raw_value(key))
         op = self.summary_op(key)
         if not op:
             return ""
@@ -68,7 +84,7 @@ class Summaries:
     def _summarize(self):
         if self.summary_visible():
             for i,c in enumerate(self._columns):
-                self._summary_bar.set_cell(i,self.summary_op(c.key),self.summary_value(c.key))
+                self._render_summary(i, c.key)
             self._align_summary()
 
     def _align_summary(self,*args):
@@ -77,8 +93,8 @@ class Summaries:
 
     def build_summary_menu(self,key):
         c = self.column_def(key)
-        return build_summary_menu(self,c.title,c.type,self.summary_op(key),
-                                  lambda op:self.set_summary(key,op))
+        return self._calculation_menu(build_summary_menu(self,c.title,c.type,self.summary_op(key),
+                                  lambda op:self.set_summary(key,op)), key)
 
     def _pick_summary(self,col):
         menu = self.build_summary_menu(self._columns[col].key)

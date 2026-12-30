@@ -34,3 +34,6 @@ __all__ = ["ExcelExportConfig", "PowerGrid", "PowerTableView", "ColumnDef", "Cel
            "HeaderConfig", "HeaderGroup", "HeaderStyle",
            "GroupConfig", "GroupLevel", "GroupStyle", "GroupInfo",
            "ConditionalRule", "ConditionalStyle", "PowerView", "ViewId", "__version__"]
+
+from .core.summary_types import SummaryCalculation
+__all__ += ["SummaryCalculation"]

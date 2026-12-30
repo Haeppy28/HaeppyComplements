@@ -14,3 +14,6 @@ __all__ = ["TreeLazyConfig", "TreeLoadRequest", "TreeLoadResult", "TreeLoadState
            "TreeBranchInfo", "TreeCacheConfig", "TreeMemoryConfig", "TreeExcelExportConfig", "NodeMove", "ProgressStyle", "ConditionalRule", "ConditionalStyle", "HeaderConfig", "HeaderGroup", "HeaderStyle",
            "HaeppyTreeGrid", "TreeNode", "ColumnDef", "SearchMode", "SummaryScope",
            "TreeStyle", "HighlightStyle", "CellChange", "ValidationError"]
+
+from ..powergrid.core.summary_types import SummaryCalculation
+__all__ += ["SummaryCalculation"]

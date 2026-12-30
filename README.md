@@ -1,11 +1,44 @@
 # HaeppyComplements
 
+**Versión 2.3.0** · [Guía de actualización, ejemplos y novedades de la fase 2](https://github.com/Haeppy28/HaeppyComplements/blob/main/docs/guia_haeppycomplements_2_3_0.md)
+
 Suite de **componentes PySide6 reutilizables** para construir aplicaciones de
 escritorio de forma rapida, consistente y escalable.
 
 El primer componente es **PowerGrid**, una tabla avanzada con filtros en el
 encabezado, resumenes, subtablas con *lazy loading*, exportacion a Excel y estilos
 intercambiables en caliente.
+
+**HaeppyTreeGrid** combina la jerarquía de HaeppyTree con columnas, filtros y
+resúmenes de PowerGrid. Ejecuta `python gallery/main.py --htg01` y consulta el
+[manual de HaeppyTreeGrid](docs/haeppytreegrid_manual.md).
+Para probar la edición, validación, fórmulas y seguimiento de cambios, ejecuta
+`python gallery/main.py --htg02`.
+Para probar reglas por celda, fila y rama, barras de progreso, columnas
+congeladas y encabezados multinivel, ejecuta `python gallery/main.py --htg03`.
+HaeppyTreeGrid congela la columna jerárquica por defecto. Usa `frozen_count=0`
+para desplazar todas las columnas.
+Ejecuta `python gallery/main.py --htg04` para probar las vistas JSON y el traslado
+de centros entre áreas. La aplicación gestiona la persistencia y activa los
+movimientos con `set_drag_drop(True)`.
+Para exportar a Excel instala el extra `excel` y ejecuta
+`python gallery/main.py --htg05`. El menú azul permite elegir el alcance,
+las fórmulas y los estilos del libro.
+Prueba la carga diferida con `python gallery/main.py --htg06`. La demostración
+simula cinco áreas con 20.000 centros cada una y solicita los datos por bloques.
+Consulta el [contrato del proveedor](docs/haeppytreegrid_manual.md#htg-06) para
+conectar tu origen de datos por función o mediante señales.
+
+**HaeppyTree** permite buscar, marcar y reorganizar nodos. Prueba
+`python gallery/main.py --ht01` y consulta el [manual de HaeppyTree](docs/haeppytree_manual.md).
+
+```python
+from haeppycomplements.haeppytree import HaeppyTree, TreeNode
+
+# Dentro de una aplicación PySide6 con QApplication inicializada
+tree = HaeppyTree(drag_drop=True)
+tree.set_nodes([TreeNode("COM", "Comercial", children=[TreeNode("NOR", "Regional Norte")])])
+```
 
 Prueba el [formato y ordenamiento independientes](docs/powergrid_manual.md#pg-09)
 con `python gallery/main.py --pg09`. Para ordenar y sumar importes conservando la

@@ -4,7 +4,23 @@ Las notas de version de HaeppyComplements siguen
 [Keep a Changelog](https://keepachangelog.com/es/1.1.0/) y
 [SemVer](https://semver.org/lang/es/).
 
-## Sin publicar
+## [2.3.0] - Preparada para publicación
+
+### HaeppyTree y HaeppyTreeGrid
+
+- HTG-06 incorpora carga por ramas mediante funciones o señales, caché opcional, administración de memoria, consultas remotas, restauración progresiva de vistas y exportación del proveedor a Excel sin poblar el árbol visual.
+
+- HTG-05 añade exportación de HaeppyTreeGrid a Excel con jerarquía, filas visibles o detalle plano, rutas, fórmulas opcionales, estilos y barras de progreso. Admite archivo, bytes y procesamiento asíncrono cancelable.
+
+- HTG-04 añade vistas JSON v2, distribución de columnas independiente, restauración de estados v1 y movimientos jerárquicos con validación, historial y reversión en HaeppyTreeGrid.
+
+- HTG-03 incorpora formato condicional, barras de progreso, encabezados multinivel y columnas congeladas en HaeppyTreeGrid. La primera columna se congela por defecto. Se puede desactivar con `frozen_count=0`.
+
+- HTG-02 añade edición, validación de celdas, nodos, ramas y lotes, seguimiento de cambios, columnas calculadas y agregaciones personalizadas. Ambas barras de desplazamiento usan el estilo de PowerGrid.
+
+- HaeppyTreeGrid (HTG-01) con filtros por columna, orden entre hermanos, consolidación de ramas independiente del resumen y dos ejemplos en Gallery.
+
+- HaeppyTree (HT-01) con búsqueda y resaltado, casillas triestado, movimientos validados y estado serializable. Incluye ejemplos de organización y permisos en la Gallery.
 
 ## [2.2.1] - 2026-12-23
 

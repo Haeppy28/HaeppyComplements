@@ -108,24 +108,37 @@ class Filters:
         except TypeError:
             return sorted(values,key=str.casefold)
 
+    def _has_value_filter(self, col):
+        return self.model.proxy.get_value_filter(col) is not None
+
     def build_value_filter_menu(self,col):
+        from ..powergrid.core.proxy import matching_values
+        if self._pending:
+            self._apply_pending()
         column = self._columns[col]
-        selected = self.model.proxy.get_value_filter(col)
-        if selected is not None:
-            selected = {v or EMPTY_LABEL for v in selected}
-        menu = ValueFilterMenu(col,column.title,self._choices(col),self,selected_values=selected,
+        values = self._choices(col)
+        remote = values if self._lazy.cfg.remote_filters and column.key in self._lazy.choices else None
+        selected = matching_values(self.model.proxy,col,EMPTY_LABEL,self._search_rows,remote)
+        menu = ValueFilterMenu(col,column.title,values,self,selected_values=selected,
                                col_type=column.type,date_format=column.effective_format)
         menu.valueFilterChanged.connect(self._value_filter)
-        menu.clearFilterRequested.connect(lambda i:self._value_filter(i,None))
+        menu.clearFilterRequested.connect(lambda i:self.clear_column_filter(self._columns[i].key))
         return menu
 
     def _value_filter(self,col,selected):
         values = None
         if selected is not None and set(selected)!=set(self._choices(col)):
             values = {"" if v==EMPTY_LABEL else v for v in selected}
-        self.model.proxy.set_value_filter(col,values)
+        with self.model.proxy.batch_refresh():
+            if self.model.proxy.get_text_filter(col) is not None:
+                editor = self._header.editor(col)
+                if editor is not None:
+                    editor.clear()
+                self._manual.pop(col,None)
+                self.model.proxy.set_text_filter(col, "contains", "")
+            self.model.proxy.set_value_filter(col,values)
         self._filters_changed()
 
     def _open_values(self,col):
         self._popup = self.build_value_filter_menu(col)
-        self._popup.show_for_header(self._header,col)
+        self._popup.show_for_header(self.left if col in self.pinned else self._header,col)

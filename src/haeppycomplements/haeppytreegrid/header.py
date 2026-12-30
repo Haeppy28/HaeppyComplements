@@ -15,6 +15,7 @@ class Header:
         h.set_filters_visible(filters)
         self._resize_header()
         h.sortRequested.connect(self._sort_click)
+        h.bind_filters(self)
         h.contextRequested.connect(self._column_menu)
         h.optionsClicked.connect(self.show_options_menu)
         h.sectionMoved.connect(self._moved)

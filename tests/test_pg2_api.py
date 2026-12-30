@@ -19,7 +19,7 @@ COLS = [ColumnDef("code", "Código", is_key=True), ColumnDef("name", "Nombre")]
 def test_alias_and_version():
     from haeppycomplements import __version__, powergrid
     assert PowerTableView is PowerGrid
-    assert powergrid.__version__ == __version__ == "2.3.0"
+    assert powergrid.__version__ == __version__ == "2.4.0"
 
 
 def test_dict_object_and_sequence_rows(qapp):
@@ -162,11 +162,11 @@ def test_column_menu_actions(qapp):
     g = users_grid(qapp)
     menu = g.build_column_menu(2)
     texts = [a.text() for a in menu.actions() if a.text()]
-    assert texts == ["Columna · Perfil", "Ordenar ascendente", "Ordenar descendente",
+    assert texts == ["Ordenar ascendente", "Ordenar descendente",
                      "Quitar orden", "Filtrar por valores…", "Quitar filtro de la columna",
                      "Exportar a Excel", "Copiar al portapapeles", "Columnas…",
                      "Congelar hasta esta columna", "Descongelar columnas"]
-    assert not menu.actions()[0].isEnabled()
+    assert menu.actions()[0].isEnabled()
     assert not menu.act_clear_sort.isEnabled() and not menu.act_clear_filter.isEnabled()
     menu.act_desc.trigger()
     assert g.sort_state() == ("profile", "desc")

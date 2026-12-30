@@ -31,6 +31,8 @@ def validate(grid, s):
         return
     require(s["version"] == 2, "version")
     validate_tree(dict(s, version=1))
+    from ..powergrid.core.summary_types import decode_calculations
+    decode_calculations(s.get("summary_calculations", {}))
     validate_layout(s)
     loaded = s.get("loaded",{})
     require(isinstance(loaded,dict) and all(isinstance(k,str) and type(v) is int and v>=0

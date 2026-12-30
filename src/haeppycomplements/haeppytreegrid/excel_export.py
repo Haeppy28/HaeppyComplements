@@ -73,6 +73,13 @@ def render(snap, check, progress, warning):
         if i%cfg.block_size==0 or i==total:
             progress(i,total)
     if snap.summary:
+        if streaming and snap.calculations:
+            totals = snap.rows.total.result()
+            for key, data in zip(snap.rows.keys, snap.summary):
+                calc = snap.calculations.get(key)
+                if calc:
+                    value = calc.evaluate(totals.get)
+                    data.value = calc.display(value) if cfg.value_mode == "display" else value
         current = [None]*len(snap.keys)
         row = start+total
         sheet.row_dimensions[row].height = 26

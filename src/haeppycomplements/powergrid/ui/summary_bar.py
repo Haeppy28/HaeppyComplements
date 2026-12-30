@@ -76,9 +76,6 @@ class SummaryBar(QFrame):
         if frozen:
             origin = 0
         self._inner.setGeometry(origin, 0, viewport.width() + (2 if frozen else 0), self.height())
-        # Walk the columns in visual order. A cell with text may run over the
-        # following empty cells (like a spreadsheet), so "Recuento 2 de 5" is not
-        # clipped under a narrow column.
         visible = [header.logicalIndex(v) for v in range(header.count())
                    if not header.isSectionHidden(header.logicalIndex(v))]
         for logical, cell in self.cells.items():
@@ -88,11 +85,6 @@ class SummaryBar(QFrame):
         for i, logical in enumerate(visible):
             cell = self.cells[logical]
             width = header.sectionSize(logical)
-            if cell.text():
-                for nxt in visible[i + 1:]:
-                    if self.cells[nxt].text() or (logical in frozen and nxt not in frozen):
-                        break
-                    width += header.sectionSize(nxt)
             x = (header.sectionPosition(logical) if logical in frozen
                  else header.sectionViewportPosition(logical) + (2 if frozen else 0))
             cell.setGeometry(x, 0, width, self.height())
@@ -116,10 +108,6 @@ def build_summary_menu(parent: QWidget, title: str, col_type: str,
                        on_pick: Callable[[Optional[str]], None]) -> QMenu:
     """Menu "Resumen · <title>" with the operations allowed for ``col_type``."""
     menu = QMenu(parent)
-    header = QAction(f"Resumen · {title}", menu)
-    header.setEnabled(False)
-    menu.addAction(header)
-    menu.addSeparator()
     group = QActionGroup(menu)
     group.setExclusive(True)
     entries = [("Ninguno", None)] + [(MENU_LABELS[op], op) for op in allowed_ops(col_type)]

@@ -10,7 +10,7 @@ The options button sits at the right end of the title tier and never scrolls.
 import logging
 from typing import Callable, Dict, List, Optional
 
-from PySide6.QtCore import QEvent, QPoint, QRect, QRectF, QSize, Qt, Signal
+from PySide6.QtCore import QEvent, QPoint, QRect, QRectF, QSize, Qt, Signal, Slot
 from PySide6.QtGui import QColor, QFontMetrics, QPainter, QPen
 from PySide6.QtWidgets import (
     QComboBox, QFrame, QHBoxLayout, QHeaderView, QLineEdit, QToolButton,
@@ -84,17 +84,20 @@ class FilterEditor(QFrame):
             self.op_button.setCursor(Qt.CursorShape.PointingHandCursor)
             self.op_button.clicked.connect(self.show_operator_menu)
             layout.addWidget(self.op_button)
-            self.edit = QLineEdit(self)
+            from .filter_controls import FilterInput
+            self.edit = FilterInput(self)
             self.edit.setObjectName("PowerGridFilterEdit")
             self.edit.setPlaceholderText("Filtrar…")
-            self.edit.setClearButtonEnabled(True)
             self.edit.textChanged.connect(self._on_text_changed)
-            self.edit.returnPressed.connect(lambda: self.applied.emit(self.logical))
+            self.edit.returnPressed.connect(self._submit)
             self.edit.installEventFilter(self)
             layout.addWidget(self.edit, 1)
             self._update_operator_button()
 
     # -- state -------------------------------------------------------------
+    def _submit(self):
+        self.applied.emit(self.logical)
+
     def operator(self) -> str:
         return self._operator
 
@@ -232,7 +235,7 @@ class PowerHeader(QHeaderView):
         self.setDefaultAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
         self.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.customContextMenuRequested.connect(self._on_context_menu)
-        self.sectionClicked.connect(self.sortRequested.emit)
+        self.sectionClicked.connect(self.sortRequested)
 
         self.options_button = QToolButton(self.viewport())
         self.options_button.setObjectName("PowerGridOptionsButton")
@@ -240,7 +243,7 @@ class PowerHeader(QHeaderView):
         self.options_button.setToolTip("Opciones de la tabla")
         self.options_button.setCursor(Qt.CursorShape.PointingHandCursor)
         self.options_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-        self.options_button.clicked.connect(self.optionsClicked.emit)
+        self.options_button.clicked.connect(self.optionsClicked)
 
         self.sectionResized.connect(self._layout_editors)
         self.sectionMoved.connect(self._layout_editors)
@@ -267,8 +270,8 @@ class PowerHeader(QHeaderView):
             if not cdef.filter:
                 continue
             ed = FilterEditor(logical, cdef, self.viewport())
-            ed.changed.connect(self.filterChanged.emit)
-            ed.applied.connect(self.filterApplied.emit)
+            ed.changed.connect(self.filterChanged)
+            ed.applied.connect(self.filterApplied)
             self._editors[logical] = ed
         self.options_button.raise_()
         self._layout_editors()
@@ -339,6 +342,7 @@ class PowerHeader(QHeaderView):
                 editor.setParent(parent)
         self._layout_editors()
 
+    @Slot()
     def _layout_editors(self, *_args):
         for logical, ed in self._editors.items():
             if self.isSectionHidden(logical) or not self._filters_visible:
@@ -361,6 +365,7 @@ class PowerHeader(QHeaderView):
         super().resizeEvent(event)
         self._layout_editors()
 
+    @Slot()
     def relayout(self, *_args):
         """Reposition editors and options button (call after horizontal scroll)."""
         self._layout_editors()
@@ -383,6 +388,17 @@ class PowerHeader(QHeaderView):
         return QRect(section_rect.left() + 8,
                      section_rect.top() + (TITLE_HEIGHT - CHECK_BOX) // 2,
                      CHECK_BOX, CHECK_BOX)
+
+    def bind_filters(self, grid):
+        from weakref import ref
+        self._filter_grid = ref(grid)
+        grid.filtersChanged.connect(self.viewport().update)
+
+    def _menu_rect(self, rect, col):
+        x = rect.right() - 28
+        if col == self._last_visible_logical() and not self.options_button.isHidden():
+            x -= OPTIONS_SIZE + OPTIONS_MARGIN
+        return QRect(x, rect.top()+4, 23, TITLE_HEIGHT-8)
 
     def paintSection(self, painter, rect, logicalIndex):
         if not rect.isValid():
@@ -407,6 +423,19 @@ class PowerHeader(QHeaderView):
             title_rect.setLeft(box.right() + 7)
         if logicalIndex == self._last_visible_logical():
             title_rect.setRight(title_rect.right() - (OPTIONS_SIZE + OPTIONS_MARGIN))
+        if hasattr(self, "_filter_grid"):
+            from .icons import line_icon
+            box = self._menu_rect(rect, logicalIndex)
+            if box.left() >= title_rect.left():
+                title_rect.setRight(box.left()-2)
+                grid = self._filter_grid()
+                active = grid is not None and grid._has_value_filter(logicalIndex)
+                if active:
+                    painter.setRenderHint(painter.RenderHint.Antialiasing)
+                    painter.setPen(Qt.NoPen)
+                    painter.setBrush(QColor("#d8e8ff"))
+                    painter.drawRoundedRect(QRectF(box),5,5)
+                line_icon("filter" if active else "chev", "#2563eb" if active else t.get("header_indicator","#607590" if QColor(t["header_bg"]).lightness()>128 else "#cfddf1"),16).paint(painter,box.adjusted(3,3,-3,-3))
         sorted_here = logicalIndex == self._sort_col
         arrow_w = 15 if sorted_here else 0
 
@@ -441,6 +470,13 @@ class PowerHeader(QHeaderView):
         if event.button() == Qt.MouseButton.LeftButton:
             pos = event.position().toPoint()
             logical = self.logicalIndexAt(pos)
+            if logical >= 0 and not self._near_boundary(pos):
+                rect = QRect(self.sectionViewportPosition(logical), 0, self.sectionSize(logical), TITLE_HEIGHT)
+                if self._menu_rect(rect, logical).contains(pos) and not self._check_rect(rect).contains(pos):
+                    self._swallow_release = True
+                    self.contextRequested.emit(logical, self.viewport().mapToGlobal(rect.bottomLeft()))
+                    event.accept()
+                    return
             if self._filters_visible and pos.y() >= TITLE_HEIGHT and not self._near_boundary(pos):
                 # Empty part of the filter tier: not a title click.
                 self._swallow_release = True
@@ -466,6 +502,7 @@ class PowerHeader(QHeaderView):
             return
         super().mouseReleaseEvent(event)
 
+    @Slot(QPoint)
     def _on_context_menu(self, pos: QPoint):
         logical = self.logicalIndexAt(pos)
         if logical >= 0:

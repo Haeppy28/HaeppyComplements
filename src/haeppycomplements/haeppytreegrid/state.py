@@ -41,6 +41,8 @@ class GridState(Layout):
             operations={k:self.summary_op(k) for k in keys},
             expanded=[n.id for n in self.model.nodes.values() if n.branch and n.expanded],
             checked=self.get_checked_ids(), selected=selected.id if selected else None)
+        if self._calculations:
+            state["summary_calculations"] = self._save_calculations()
 
         if self._lazy.cfg.enabled:
             state["loaded"] = {n.id:len(n.children) for n in self.model.nodes.values()
@@ -68,6 +70,7 @@ class GridState(Layout):
         for key, op in s["operations"].items():
             if key in self._index and op != self.summary_op(key):
                 self.set_summary(key, op)
+        self._restore_calculations(s.get("summary_calculations", {}))
         self.set_summary_scope(s["scope"])
         self.set_summary_visible(s["summary"])
         self.set_filters_visible(s["filters_visible"])

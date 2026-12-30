@@ -131,3 +131,10 @@
 
 - Entrega de HTG-06 y cierre de la fase 2 aprobados. Preparación del PR y de la versión 2.3.0 con HaeppyTree y HaeppyTreeGrid. Guía en `docs/guia_haeppycomplements_2_3_0.md`.
 - El flujo de publicación se activa al subir la etiqueta de versión. La preparación del PR no incluye publicar la etiqueta.
+
+## PG-10 y HTG-07 · Resúmenes y filtros
+
+- Propuesta funcional, maqueta, plan técnico, API, archivos y dos extensiones aprobados. Mantener las referencias `prototypes/grid_refinements_preview.py` y `prototypes/grid_refinements_*.png`. Comparar a 1320 × 860 en la Gallery con `--pg10` y `--htg07`.
+- Cada celda conserva su ancho. Los cálculos usan dos resúmenes numéricos simples, muestran la operación al pasar el cursor y se integran con vistas y Excel. El tamaño del panel de valores se conserva por instancia durante la sesión.
+- Al pasar del texto a valores se preseleccionan las coincidencias. Aplicar reemplaza el filtro de texto de esa columna y cancelar conserva el estado. Guía en `docs/ajustes_powergrid_treegrid.md`.
+- Entrega de PG-10 y HTG-07 aprobada. PR y preparación de la versión 2.4.0 autorizados. La etiqueta de publicación se reserva para después de la fusión.

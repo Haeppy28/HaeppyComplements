@@ -44,6 +44,8 @@ def check_state(state):
         _require(isinstance(sort.get("key"), str) and sort.get("order") in ("asc", "desc"), "sort")
     for name in ("filters_visible", "summary_visible"):
         _require(type(state.get(name, False)) is bool, name)
+    from .summary_types import decode_calculations
+    decode_calculations(state.get("summary_calculations", {}))
     summary = state.get("summary", {})
     _json_object(summary, "summary")
     _require(all(op in SUMMARY_OPS for op in summary.values()), "summary")

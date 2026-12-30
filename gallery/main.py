@@ -109,7 +109,7 @@ class Gallery(QWidget):
         """)
         main.addWidget(tabs, 1)
         self.tabs = tabs
-        self._show_demo(16 if treegrid_lazy else 15 if treegrid_excel else 14 if treegrid_views else 13 if treegrid_format else 12 if treegrid_edit else 11 if treegrid else 10 if tree else 9 if formatting else 8 if excel else 7 if paging else 6 if headers else 5 if frozen else 4 if groups else 3 if views else 2 if conditional else 1)
+        self._show_demo(17 if "--pg10" in sys.argv or "--htg07" in sys.argv else 16 if treegrid_lazy else 15 if treegrid_excel else 14 if treegrid_views else 13 if treegrid_format else 12 if treegrid_edit else 11 if treegrid else 10 if tree else 9 if formatting else 8 if excel else 7 if paging else 6 if headers else 5 if frozen else 4 if groups else 3 if views else 2 if conditional else 1)
 
     def _choose_demo(self, event):
         menu = QMenu(self)
@@ -122,8 +122,11 @@ class Gallery(QWidget):
         paging = menu.addAction("PG-07 · Paginación y carga diferida")
         excel = menu.addAction("PG-08 · Exportación avanzada a Excel")
         formatting = menu.addAction("PG-09 · Formato y ordenamiento")
+        refinements = menu.addAction("PG-10 · Resúmenes y filtros")
         action = menu.exec(event.globalPosition().toPoint())
-        if action == formatting:
+        if action == refinements:
+            self._show_demo(17)
+        elif action == formatting:
             self._show_demo(9)
         elif action == excel:
             self._show_demo(8)
@@ -149,8 +152,11 @@ class Gallery(QWidget):
         fourth = menu.addAction("HTG-04 · Vistas y movimientos")
         fifth = menu.addAction("HTG-05 · Exportación a Excel")
         sixth = menu.addAction("HTG-06 · Carga diferida")
+        refinements = menu.addAction("HTG-07 · Resúmenes y filtros")
         choice = menu.exec(event.globalPosition().toPoint())
-        if choice in (first, second, third, fourth, fifth, sixth):
+        if choice == refinements:
+            self._show_demo(18)
+        elif choice in (first, second, third, fourth, fifth, sixth):
             self._show_demo(11 if choice == first else 12 if choice == second else 13 if choice == third else 14 if choice == fourth else 15 if choice == fifth else 16)
         menu.deleteLater()
 
@@ -159,6 +165,9 @@ class Gallery(QWidget):
             self.excel_demo.dismiss()
             self.excel_demo = None
         self.format_demo = None
+        if getattr(self,"refinements",None):
+            self.heading.setText(("PowerGrid","HaeppyTreeGrid")[self.refinements.mode.currentIndex()])
+            self.refinements = None
         while self.tabs.count():
             page = self.tabs.widget(0)
             self.tabs.removeTab(0)
@@ -175,6 +184,15 @@ class Gallery(QWidget):
         preview = QWidget()
         self.tabs.addTab(preview, "Vista previa")
         self.treegrid_demo = None
+        if number in (17,18):
+            if __package__:
+                from .components.grid_refinements_demo import Refinements
+            else:
+                from components.grid_refinements_demo import Refinements
+            self.refinements = Refinements(self, preview, panel, label)
+            if number == 18 or "--htg07" in sys.argv:
+                self.refinements.mode.setCurrentIndex(1)
+            return
         if number == 16:
             if __package__:
                 from .components.haeppytreegrid_lazy_demo import LazyDemo

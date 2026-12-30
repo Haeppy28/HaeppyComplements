@@ -33,6 +33,7 @@ class FrozenView(QTableView):
         header.options_button.hide()
         header.set_check_state_getter(grid._header_check_state)
         header.sortRequested.connect(grid._on_header_clicked)
+        header.bind_filters(grid)
         header.contextRequested.connect(grid._show_column_menu)
         header.checkAllRequested.connect(grid._toggle_all_checked)
         header.headerHeightChanged.connect(self.updateGeometries)

@@ -36,7 +36,7 @@ def test_header_right_click_builds_column_menu(qapp):
     g.header.contextRequested.connect(lambda col, pos: captured.append(g.build_column_menu(col)))
     g.header.customContextMenuRequested.emit(QPoint(g.header.sectionViewportPosition(1) + 5, 10))
     assert len(captured) == 1 and isinstance(captured[0], ColumnMenu)
-    assert captured[0].actions()[0].text() == "Columna · Valor"
+    assert captured[0].actions()[0].text() == "Ordenar ascendente"
 
 
 def test_real_context_menu_opens(qapp):

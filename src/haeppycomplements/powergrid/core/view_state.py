@@ -44,6 +44,8 @@ def save_state(grid, include_filters=False) -> Dict[str, Any]:
         "filters_visible": grid.filters_visible(),
         "summary_visible": grid.summary_visible(),
     }
+    if grid._calculations:
+        state["summary_calculations"] = grid._save_calculations()
     if include_filters:
         state["filters"] = _filters(grid)
         if grid.is_grouped():
@@ -194,6 +196,11 @@ def _restore(grid, state: dict, *, notify=True) -> None:
 
         if isinstance(state.get("filters_visible"), bool):
             grid.set_filters_visible(state["filters_visible"])
+        if isinstance(summary, dict):
+            try:
+                grid._restore_calculations(state.get("summary_calculations", {}))
+            except ValueError:
+                log.warning("Ignoring malformed summary_calculations")
         if isinstance(state.get("summary_visible"), bool):
             grid.set_summary_visible(state["summary_visible"])
     if grouping is not None:

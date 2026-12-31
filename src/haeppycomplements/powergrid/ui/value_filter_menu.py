@@ -4,15 +4,15 @@ from PySide6.QtWidgets import (QAbstractItemView, QLineEdit, QListWidget, QListW
     QTreeWidget, QTreeWidgetItem, QStyledItemDelegate, QStyleOptionViewItem)
 from ..core.formatting import MONTH_NAMES
 from .icons import line_icon
-from .filter_controls import FilterInput, Grip, tick
-from .menu_styles import Popup, label, themed
+from .filter_controls import FilterInput, Grip, tick as check_icon
+from .menu_styles import Popup, label, themed, colors
 from .header import TITLE_HEIGHT
 
 
 class Checks(QStyledItemDelegate):
     def __init__(self, parent):
         super().__init__(parent)
-        self.checks = [tick(i) for i in range(3)]
+        self.checks = []
 
     def paint(self, painter, option, index):
         opt = QStyleOptionViewItem(option)
@@ -71,21 +71,18 @@ class ValueFilterMenu(Popup):
         self.setMinimumWidth(256)
         self._search = FilterInput()
         self._search.setPlaceholderText("Buscar valores…")
-        self._search.addAction(line_icon("find"), QLineEdit.LeadingPosition)
+        self._find_action = self._search.addAction(line_icon("find"), QLineEdit.LeadingPosition)
         self.box.addWidget(self._search)
         row = self.line()
         self.master = self.btn(row, "Seleccionar todo", self.toggle, "link")
         self.master.setIconSize(QSize(16,16))
         row.addStretch()
-        self.count = label(row, "", "font:11px 'Segoe UI';color:#617590;")
+        self.count = label(row, "", "font:11px 'Segoe UI';color:@popup_count;")
         if col_type == "date":
             self.items = self._tree = QTreeWidget()
             self._tree.setHeaderHidden(True)
             self._tree.setIndentation(16)
             self._tree.setExpandsOnDoubleClick(False)
-            self._tree.setStyleSheet(themed(self, """QTreeWidget{border:0;background:white;color:#163456;font:13px 'Segoe UI';outline:none}
-                QTreeWidget::item{height:27px;border-radius:4px}
-                QTreeWidget::item:hover{background:#edf4ff}"""))
             self._build_date_tree()
             self._tree.itemChanged.connect(self._on_tree_item_changed)
         else:
@@ -107,7 +104,19 @@ class ValueFilterMenu(Popup):
         self._search.textChanged.connect(self._filter_values)
         self._search.textChanged.connect(self.refresh)
         self.items.itemChanged.connect(self.refresh)
+        self.apply_palette()
+
+    def apply_palette(self):
+        super().apply_palette()
+        tokens = colors(self)
+        self._find_action.setIcon(line_icon("find", tokens["popup_find"]))
+        if self._tree is not None:
+            self._tree.setStyleSheet(themed(self, """QTreeWidget{border:0;background:@surface;color:@popup_text;font:13px 'Segoe UI';outline:none}
+                QTreeWidget::item{height:27px;border-radius:4px}
+                QTreeWidget::item:hover{background:@hover}"""))
+        self.items.itemDelegate().checks = [check_icon(i, tokens) for i in range(3)]
         self.refresh()
+        self.items.viewport().update()
 
     def sizeHint(self):
         return QSize(256,334 if self._tree is not None else 280)
@@ -149,7 +158,7 @@ class ValueFilterMenu(Popup):
                 visible += 1
                 selected += checked
         self.all_visible = visible > 0 and selected == visible
-        self.master.setIcon(tick(1 if self.all_visible else 2 if selected else 0))
+        self.master.setIcon(self.items.itemDelegate().checks[1 if self.all_visible else 2 if selected else 0])
         self.master.setText("  Resultados" if self._search.text() else "  Seleccionar todo")
         self.count.setText(f"{total} de {len(self._all_values)}")
 

@@ -12,6 +12,19 @@ COLS = [ColumnDef("a", "Codigo", width=120), ColumnDef("b", "Valor", type="numbe
 ROWS = [{"a": "x", "b": 1.0}, {"a": "y", "b": 2.0}, {"a": "z", "b": 3.0}]
 
 LIGHT_TOKENS = {
+    "popup_border": "#cddbeb",
+    "popup_button_border": "#cfdaeb",
+    "popup_input_border": "#cbd8eb",
+    "popup_input_text": "#173455",
+    "popup_text": "#163456",
+    "popup_count": "#617590",
+    "popup_grip": "#8299b6",
+    "popup_find": "#526985",
+
+    "filter_check_bg": "#2563eb", "filter_check_mark": "#ffffff",
+    "filter_indicator": "#2563eb", "filter_indicator_bg": "#e8efff",
+    "summary_calculation": "#2563eb", "header_indicator": "#607590",
+    "menu_icon": "#677083",
     "paging_error": "#b42318",
     "paging_input_border": "#c5d4e9",
     "paging_text": "#52657e",

@@ -7,14 +7,8 @@ from PySide6.QtGui import QActionGroup
 def add_excel_menu(grid, menu, export):
     options = menu.addMenu("Opciones de Excel")
     options.setObjectName(menu.objectName())
-    tokens = grid.tokens()
-    checked = tokens.get("accent", "#2463eb")
-    if checked == "#2563eb":
-        checked = "#2463eb"
-    options.setStyleSheet("QMenu#PowerGridOptionsMenu::indicator:checked {"
-                          "background:%s;border:3px solid %s;border-radius:4px;}"
-                          "QMenu#PowerGridOptionsMenu::indicator:exclusive {border-radius:8px;}"
-                          % (checked, tokens.get("band_top_bg", "#dceaff")))
+    from .menu_styles import style_excel
+    style_excel(options, grid.tokens())
     options.setEnabled(export.isEnabled())
     config = grid.get_excel_config()
     paging = grid.get_paging()

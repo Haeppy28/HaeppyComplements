@@ -57,7 +57,7 @@ class CalculatedSummaries:
         def describe(k):
             return BAR_LABELS.get(self.summary_op(k), "Sin resumen") + " de " + self.column_def(k).title
         cell.setToolTip(escape(f"{describe(calc.left)} {SYMBOLS[calc.operation]} {describe(calc.right)}"))
-        color = self._tokens.get("summary_calculation", "#205bc6" if self._tokens.get("surface")=="#ffffff" else self._tokens.get("accent","#94bfff"))
+        color = self._tokens["summary_calculation"]
         cell.setText(f'<span style="color:{color}">ƒx &nbsp; <b>{value}</b></span>')
 
     def _calculation_menu(self, menu, key):
@@ -72,12 +72,6 @@ class CalculatedSummaries:
             menu.addSeparator()
             action = menu.addAction("Resumen calculado…", show)
             action.setEnabled(not any(key in (v.left, v.right) for v in self._calculations.values()))
+        menu.calculated = key in self._calculations
         clean(menu)
-        if key in self._calculations:
-            # The normal operation is empty, but the column has an active formula.
-            bg = self._tokens.get("input_bg", "#ffffff")
-            border = self._tokens.get("input_border", "#d5dbe4")
-            menu.setStyleSheet(menu.styleSheet() + (
-                "QMenu::indicator:checked { image:none; background:" + bg +
-                ";border:1px solid " + border + "; }"))
         return menu

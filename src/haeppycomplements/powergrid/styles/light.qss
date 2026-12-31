@@ -378,3 +378,14 @@ QSplitter::handle:vertical {
     background: @border;
     height: 2px;
 }
+
+/* Compact controls. Application palette overrides take priority. */
+@define popup_border #cddbeb;
+@define popup_button_border #cfdaeb;
+@define popup_input_border #cbd8eb;
+@define popup_input_text #173455;
+@define popup_text #163456;
+@define popup_count #617590;
+@define popup_grip #8299b6;
+@define popup_find #526985;
+@define header_indicator #607590;

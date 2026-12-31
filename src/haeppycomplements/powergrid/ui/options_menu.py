@@ -26,7 +26,7 @@ def build_options_menu(grid, parent: Optional[QWidget] = None) -> QMenu:
     menu = QMenu(parent or grid)
     menu.setObjectName("PowerGridOptionsMenu")
     tokens = grid.tokens()
-    color = tokens.get("muted", "#677083")
+    color = tokens["menu_icon"]
 
     menu.addAction(svg_icon("clipboard.svg", color), "Copiar la tabla al portapapeles",
                    lambda: grid.copy_table())

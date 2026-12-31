@@ -19,7 +19,7 @@ COLS = [ColumnDef("code", "Código", is_key=True), ColumnDef("name", "Nombre")]
 def test_alias_and_version():
     from haeppycomplements import __version__, powergrid
     assert PowerTableView is PowerGrid
-    assert powergrid.__version__ == __version__ == "2.4.0"
+    assert powergrid.__version__ == __version__ == "2.4.1"
 
 
 def test_dict_object_and_sequence_rows(qapp):

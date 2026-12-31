@@ -433,9 +433,9 @@ class PowerHeader(QHeaderView):
                 if active:
                     painter.setRenderHint(painter.RenderHint.Antialiasing)
                     painter.setPen(Qt.NoPen)
-                    painter.setBrush(QColor("#d8e8ff"))
+                    painter.setBrush(QColor(t["filter_indicator_bg"]))
                     painter.drawRoundedRect(QRectF(box),5,5)
-                line_icon("filter" if active else "chev", "#2563eb" if active else t.get("header_indicator","#607590" if QColor(t["header_bg"]).lightness()>128 else "#cfddf1"),16).paint(painter,box.adjusted(3,3,-3,-3))
+                line_icon("filter" if active else "chev", t["filter_indicator"] if active else t["header_indicator"],16).paint(painter,box.adjusted(3,3,-3,-3))
         sorted_here = logicalIndex == self._sort_col
         arrow_w = 15 if sorted_here else 0
 

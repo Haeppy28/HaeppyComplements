@@ -138,3 +138,9 @@
 - Cada celda conserva su ancho. Los cálculos usan dos resúmenes numéricos simples, muestran la operación al pasar el cursor y se integran con vistas y Excel. El tamaño del panel de valores se conserva por instancia durante la sesión.
 - Al pasar del texto a valores se preseleccionan las coincidencias. Aplicar reemplaza el filtro de texto de esa columna y cancelar conserva el estado. Guía en `docs/ajustes_powergrid_treegrid.md`.
 - Entrega de PG-10 y HTG-07 aprobada. PR y preparación de la versión 2.4.0 autorizados. La etiqueta de publicación se reserva para después de la fusión.
+
+## 2.4.1 · Paletas de PowerGrid y HaeppyTreeGrid
+
+- Maqueta, plan técnico, archivos, API de tokens de HaeppyTreeGrid y generación de colores derivados aprobados. Referencias en `prototypes/grid_palette_preview.py` y `prototypes/grid_palette_preview.png` a 1060 × 620.
+- Cada tabla debe mantener su paleta independiente. Respetar las personalizaciones explícitas y actualizar los controles abiertos al cambiar el tema. Mantener las reglas condicionales y los colores semánticos.
+- Entrega 2.4.1 aprobada. PR y preparación de la publicación autorizados. Reservar la etiqueta v2.4.1 para después de la fusión.

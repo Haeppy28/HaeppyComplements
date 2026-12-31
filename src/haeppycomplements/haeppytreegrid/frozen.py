@@ -1,4 +1,3 @@
-from .styles import FROZEN_DIVIDER
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QFrame, QAbstractItemView
 from ..powergrid.ui.header import PowerHeader
@@ -38,7 +37,7 @@ class FrozenColumns:
         left.sectionResized.connect(self.resize_left)
         left.sectionMoved.connect(self.move_left)
         self.divider = QFrame(main)
-        self.divider.setStyleSheet(f"background:{FROZEN_DIVIDER};")
+        self.divider.setStyleSheet(f"background:{self._tokens['frozen_divider']};")
         from .lazy_scroll import near_end
         main.verticalScrollBar().valueChanged.connect(lambda _:near_end(self) if self._lazy else None)
         fixed.setDragEnabled(False)

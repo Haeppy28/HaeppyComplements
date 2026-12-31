@@ -51,3 +51,14 @@
 @define badge_muted_text #8a94a7;
 @define badge_accent_bg #1e2c4d;
 @define badge_accent_text #7aa8ff;
+
+/* Compact controls. Application palette overrides take priority. */
+@define popup_border #3e526d;
+@define popup_button_border #3e526d;
+@define popup_input_border #536782;
+@define popup_input_text #e2e8f0;
+@define popup_text #e2e8f0;
+@define popup_count #b2c2dc;
+@define popup_grip #b2c2dc;
+@define popup_find #b2c2dc;
+@define header_indicator #b2c2dc;

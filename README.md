@@ -1,5 +1,7 @@
 # HaeppyComplements
 
+**Versión 2.4.1** · [Paletas personalizadas en PowerGrid y HaeppyTreeGrid](https://github.com/Haeppy28/HaeppyComplements/blob/main/docs/ajustes_powergrid_treegrid.md#paletas-de-powergrid-y-haeppytreegrid-en-241)
+
 **Versión 2.4.0** · [PG-10 y HTG-07 · Resúmenes calculados, filtros y menús](https://github.com/Haeppy28/HaeppyComplements/blob/main/docs/ajustes_powergrid_treegrid.md)
 
 **Versión 2.3.0** · [Guía de actualización, ejemplos y novedades de la fase 2](https://github.com/Haeppy28/HaeppyComplements/blob/main/docs/guia_haeppycomplements_2_3_0.md)

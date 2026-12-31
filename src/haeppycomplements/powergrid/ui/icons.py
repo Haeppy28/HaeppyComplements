@@ -17,7 +17,7 @@ log = logging.getLogger("haeppycomplements.powergrid")
 
 RESOURCES_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "resources")
 _COLOR_ATTR_RE = re.compile(r'(fill|stroke)="#[0-9a-fA-F]{3,8}"')
-_icon_cache: Dict[Tuple[str, str], QIcon] = {}
+_icon_cache: Dict[Tuple[str, str, int], QIcon] = {}
 
 
 def svg_icon(name: str, color: str, size: int = 16) -> QIcon:
@@ -26,7 +26,7 @@ def svg_icon(name: str, color: str, size: int = 16) -> QIcon:
     The recoloring happens in memory, so the icon follows the theme tokens.
     Returns an empty icon when QtSvg is not available.
     """
-    key = (name, color)
+    key = (name, color, size)
     icon = _icon_cache.get(key)
     if icon is not None:
         return icon
@@ -141,7 +141,6 @@ def draw_sort_arrow(painter: QPainter, x: float, cy: float, descending: bool,
         painter.drawLine(QPointF(cx, top), QPointF(cx + head, top + head))
     painter.restore()
 
-BLUE="#2563eb"
 NAVY="#142e50"
 PATHS={
 "up":"M7 20V4m-4 4 4-4 4 4M14 6h3m-3 5h5m-5 5h7",

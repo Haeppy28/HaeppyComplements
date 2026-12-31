@@ -401,17 +401,24 @@ class PowerGrid(CalculatedSummaries, QWidget):
         if not self._apply_style():
             self._style_name = previous
 
+    def _style_empty_message(self):
+        if self._paging_empty is not None:
+            self._paging_empty.setStyleSheet(theme.render(
+                "font-size:15px;color:@muted;background:transparent;", self._tokens))
+
     def _apply_style(self) -> bool:
+        from ..core.control_palette import resolve
+        from .menu_styles import refresh_controls
+        defined = set()
         try:
-            rules, base = theme.load_style(self._style_name)
+            rules, base = theme.load_style(self._style_name, defined=defined)
         except (OSError, ValueError) as exc:
             log.warning("Cannot load style %r: %s", self._style_name, exc)
             if not self._tokens:  # first application: fall back to light
                 rules, base = theme.load_style("light")
             else:
                 return False
-        tokens = dict(base)
-        tokens.update(self._user_tokens)
+        tokens = resolve(base, self._user_tokens, defined)
         self._tokens = tokens
         # Render-only token: path of the check mark of checked menu items.
         render_tokens = dict(tokens)
@@ -425,6 +432,10 @@ class PowerGrid(CalculatedSummaries, QWidget):
             self._header_bands.update()
         self._sync_frozen()
         self._table.viewport().update()
+        if hasattr(self, "_summary_bar"):
+            self._update_summaries()
+        self._style_empty_message()
+        refresh_controls(self)
         if self._sub_grid is not None:
             self._sub_grid._user_tokens = dict(self._user_tokens)
             self._sub_grid.set_style(self._style_name)
@@ -470,7 +481,7 @@ class PowerGrid(CalculatedSummaries, QWidget):
             self._paging_empty = QLabel("Sin resultados", self._table.viewport())
             self._paging_empty.setAlignment(Qt.AlignCenter)
             self._paging_empty.setAttribute(Qt.WA_TransparentForMouseEvents)
-            self._paging_empty.setStyleSheet("font-size:15px;color:#64748b;background:transparent;")
+            self._style_empty_message()
             self._paging_empty.hide()
             self._paging_bar = PagingBar(self)
             self.layout().addWidget(self._paging_bar)

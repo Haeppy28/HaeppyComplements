@@ -50,7 +50,7 @@ class Menus(ExcelMenu):
     def build_options_menu(self):
         menu = QMenu(self)
         menu.setObjectName("PowerGridOptionsMenu")
-        color = self._tokens["muted"]
+        color = self._tokens["menu_icon"]
         menu.addAction(svg_icon("clipboard.svg",color),"Copiar la tabla al portapapeles",self.copy_table)
         menu.addAction(svg_icon("filter_funnel.svg",color),
                        "Ocultar filtros" if self.filters_visible() else "Mostrar filtros",

@@ -2,7 +2,7 @@
 
 Estos ajustes se aplican a **PowerGrid** y **HaeppyTreeGrid**. Están disponibles a partir de HaeppyComplements 2.4.0.
 
-Una vez publicada la versión, actualiza tu entorno con `python -m pip install --upgrade "haeppycomplements[excel]==2.4.0"`. El extra `excel` incluye openpyxl.
+La actualización 2.4.1 incorpora la herencia de colores. Cuando esté publicada, podrás instalarla con `python -m pip install --upgrade "haeppycomplements[excel]==2.4.1"`. El extra `excel` incluye openpyxl.
 
 ## Probar en la Gallery
 
@@ -103,3 +103,54 @@ tree_config = TreeExcelExportConfig(include_summary=True, value_mode="typed")
 ```
 
 Pasa la configuración correspondiente a `grid.export_excel("informe.xlsx", config=config)`. El modo `typed` conserva el número y su formato, `display` escribe el texto mostrado y `raw` escribe el valor original. El resultado calculado se guarda como valor al exportar. Si modificas las celdas de Excel posteriormente, tendrás que recalcularlo fuera de la tabla.
+
+
+## Paletas de PowerGrid y HaeppyTreeGrid en 2.4.1
+
+La forma más sencilla de cambiar el color de los controles es indicar el acento en cada tabla. Puedes hacerlo al construirla mediante `tokens=` o después mediante `set_tokens()`. La paleta es local a cada instancia.
+
+```python
+grid.set_tokens({"accent": "#08765d"})
+```
+
+Cuando personalizas el acento, He calcula un fondo suave a partir de la superficie de la tabla y elige blanco o negro para las marcas y el texto sobre el acento. Si la aplicación ya tiene colores corporativos definidos, puedes suministrarlos directamente.
+
+```python
+grid.set_tokens({
+    "accent": "#08765d",
+    "accent_soft": "#def4ec",
+    "accent_text": "#ffffff",
+})
+```
+
+Para separar el color de un control del resto de la paleta, configura uno o más de estos tokens.
+
+| Token | Control | Por defecto |
+|---|---|---|
+| `filter_check_bg` | Casilla marcada o parcial | `accent` |
+| `filter_check_mark` | Marca o guion | `accent_text` |
+| `filter_indicator` | Embudo activo | `accent` |
+| `filter_indicator_bg` | Fondo del embudo | `accent_soft` |
+| `summary_calculation` | ƒx y resultado | `accent` |
+| `menu_icon` | Iconos del menú | `muted` |
+| `header_indicator` | Flecha del encabezado | Tono del tema o `muted` personalizado |
+| `frozen_divider` | Separador de columnas congeladas | Color del tema o derivado del acento |
+
+`set_tokens()` combina los valores con los ajustes anteriores. Un color específico se conserva al cambiar el acento. Para consultar la paleta efectiva usa `grid.tokens()`. Las definiciones explícitas de un archivo QSS de PowerGrid se respetan, y la aplicación puede sobrescribirlas con tokens.
+
+En HaeppyTreeGrid se mantiene la configuración del árbol mediante `TreeStyle`. Los tokens explícitos de la tabla tienen prioridad sobre los colores del árbol, incluso después de llamar a `set_tree_style()`. Las dimensiones, la sangría y los iconos del árbol se conservan al cambiar la paleta.
+
+```python
+from haeppycomplements.haeppytreegrid import HaeppyTreeGrid, TreeStyle, ColumnDef
+
+tree = HaeppyTreeGrid(
+    [ColumnDef("centro", "Centro de costo"), ColumnDef("codigo", "Código")],
+    style=TreeStyle(accent="#08765d", row_height=32),
+    tokens={"summary_calculation": "#6b409c"},
+)
+tree.set_tokens({"accent": "#ae452a"})
+assert tree.tokens()["filter_indicator"] == "#ae452a"
+assert tree.tokens()["summary_calculation"] == "#6b409c"
+```
+
+El cambio se aplica a los controles de la tabla y los paneles abiertos. Los colores de reglas condicionales, advertencias y errores siguen su configuración propia. Para que el cambio de acento llegue a los controles dibujados con Qt, usa los tokens de He o las directivas `@define` del tema. Una regla CSS aislada para un botón no modifica la paleta de la tabla.

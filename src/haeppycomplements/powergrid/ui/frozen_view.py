@@ -55,7 +55,7 @@ class FrozenView(QTableView):
 
     def paint_band_divider(self, painter, height):
         painter.fillRect(self.line.x(), 0, self.line.width(), height,
-                         QColor(self.grid._tokens.get("frozen_divider", "#6a9df6")))
+                         QColor(self.grid._tokens["frozen_divider"]))
 
     def restore_page_scroll(self, position):
         self.verticalScrollBar().setValue(position)

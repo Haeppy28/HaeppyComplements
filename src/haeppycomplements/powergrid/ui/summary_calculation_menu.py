@@ -3,14 +3,14 @@ from PySide6.QtGui import QPainter, QColor, QPen
 from PySide6.QtWidgets import QComboBox, QLabel
 from ..features.summaries import BAR_LABELS
 from ..core.summary_types import SummaryCalculation, SYMBOLS
-from .menu_styles import Popup, label
+from .menu_styles import Popup, label, colors
 
 class Selector(QComboBox):
     def paintEvent(self,event):
         super().paintEvent(event)
         p=QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
-        p.setPen(QPen(QColor("#62748c"),1.2,Qt.SolidLine,Qt.RoundCap))
+        p.setPen(QPen(QColor(colors(self)["header_indicator"]),1.2,Qt.SolidLine,Qt.RoundCap))
         p.translate(self.width()-17,self.height()//2)
         p.drawLine(-5,-2,0,3)
         p.drawLine(0,3,5,-2)
@@ -42,7 +42,7 @@ class Calculation(Popup):
             box.setCurrentIndex(max(0,box.findData(initial)))
             self.box.addWidget(box)
             self.fields.append(box)
-        self.result=label(self.box,"","font-size:13px;font-weight:600;color:#1754ad;background:#eaf3ff;border-radius:6px;padding:6px;")
+        self.result=label(self.box,"","font-size:13px;font-weight:600;color:@summary_calculation;background:@accent_soft;border-radius:6px;padding:6px;")
         self.buttons(self.clear)
         for b in self.fields:
             b.currentIndexChanged.connect(self.refresh)

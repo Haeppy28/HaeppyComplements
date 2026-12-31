@@ -4,7 +4,13 @@ Las notas de version de HaeppyComplements siguen
 [Keep a Changelog](https://keepachangelog.com/es/1.1.0/) y
 [SemVer](https://semver.org/lang/es/).
 
-## [2.4.0] - Preparada para publicación
+## [2.4.1] - Preparada para publicación
+
+- PowerGrid y HaeppyTreeGrid aplican la paleta activa a casillas del filtro, embudos, resúmenes calculados, menús e indicadores.
+- Un acento personalizado genera colores complementarios automáticamente. Los colores definidos expresamente por la aplicación tienen prioridad.
+- HaeppyTreeGrid incorpora `tokens` y `set_tokens()` y sincroniza los controles con `TreeStyle`, incluidas las columnas congeladas.
+
+## [2.4.0] - Publicada
 
 ### PowerGrid y HaeppyTreeGrid
 

@@ -37,7 +37,7 @@ def style_path(name_or_path: str) -> str:
     return name_or_path
 
 
-def load_style(name_or_path: str, _seen=None) -> Tuple[str, Dict[str, str]]:
+def load_style(name_or_path: str, _seen=None, *, defined=None) -> Tuple[str, Dict[str, str]]:
     """Return ``(rules, default_tokens)`` of a style, resolving ``@extends``."""
     seen = _seen or set()
     path = style_path(name_or_path)
@@ -52,13 +52,15 @@ def load_style(name_or_path: str, _seen=None) -> Tuple[str, Dict[str, str]]:
     ext = _EXTENDS_RE.search(text)
     if ext:
         base = ext.group(1)
-        base_rules, tokens = load_style(base, seen)
+        base_rules, tokens = load_style(base, seen, defined=defined)
     elif name_or_path != "light" and key != os.path.abspath(style_path("light")):
         # A custom file without @extends still gets the light token defaults.
         _rules, tokens = load_style("light", seen | set())
     tokens = dict(tokens)
     for m in _DEFINE_RE.finditer(text):
         tokens[m.group(1)] = m.group(2).strip()
+        if defined is not None and name_or_path not in BUILTIN_STYLES:
+            defined.add(m.group(1))
     rules = _DEFINE_RE.sub("", _EXTENDS_RE.sub("", text))
     return base_rules + "\n" + rules, tokens
 

@@ -89,7 +89,7 @@ class HaeppyTreeGrid(LazyAPI, ExcelManager, GridState, Movements, HaeppyTree, Fr
                  filters=True, summary=True, searchable=True, checkable=False,
                  sortable=True, style=None, editable=False, track_changes=False,
                  frozen_count=1, header_config=None, rules=(), drag_drop=False,
-                 lazy_config=None, data_provider=None):
+                 lazy_config=None, data_provider=None, tokens=None):
         self._init_editing(editable,track_changes)
         self._configure_columns(columns,tree_column)
         self._init_rules()
@@ -109,13 +109,16 @@ class HaeppyTreeGrid(LazyAPI, ExcelManager, GridState, Movements, HaeppyTree, Fr
         self.view.setExpandsOnDoubleClick(False)
         self.view.setHorizontalScrollMode(QAbstractItemView.ScrollPerPixel)
         self.layout().setSpacing(0)
+        self._tree_style = self.theme
+        self._user_tokens = dict(tokens or {})
         apply_style(self)
         self._init_summary(summary)
         self._init_header(filters)
         self._init_filters()
         self._empty = QLabel("Sin coincidencias. Prueba con otro filtro.",self.view.viewport())
         self._empty.setAlignment(Qt.AlignCenter)
-        self._empty.setStyleSheet("font-size:14px;color:#52657e;background:white;")
+        self._empty.setStyleSheet("font-size:14px;color:%s;background:%s;" %
+                                  (self._tokens["muted"], self._tokens["surface"]))
         self._empty.hide()
         self.view.viewport().installEventFilter(self)
         self.view.clicked.connect(lambda i:self._emit_cell(self.cellClicked,i))
@@ -157,6 +160,16 @@ class HaeppyTreeGrid(LazyAPI, ExcelManager, GridState, Movements, HaeppyTree, Fr
 
     def tokens(self):
         return dict(self._tokens)
+
+    def set_tokens(self, tokens):
+        """Merge explicit color overrides and update both panes in place."""
+        self._user_tokens.update(tokens or {})
+        apply_style(self)
+
+    def set_tree_style(self, style):
+        """Apply a new tree style while retaining explicit grid tokens."""
+        self._tree_style = style
+        apply_style(self)
 
     def set_checkable(self,enabled):
         super().set_checkable(enabled)
